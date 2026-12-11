@@ -1,0 +1,80 @@
+require("dotenv").config();
+
+const app = require("./app");
+const { connectDB, closeDB } = require("./config/database");
+
+const PORT = process.env.PORT || 5000;
+
+let server;
+let isShuttingDown = false;
+
+// Server startup
+async function startServer() {
+    try {
+        await connectDB();
+
+        server = app.listen(PORT, () => {
+            console.log(
+                `ServiceQrib API running on http://localhost:${PORT}`
+            );
+        });
+
+        server.on("error", async (error) => {
+            console.error("HTTP server error:", error.message);
+            await shutdown("SERVER_ERROR", 1);
+        });
+
+    } catch (error) {
+        console.error("Server startup failed:", error.message);
+        process.exit(1);
+    }
+}
+
+// Graceful shutdown
+async function shutdown(signal, exitCode = 0) {
+    if (isShuttingDown) {
+        return;
+    }
+
+    isShuttingDown = true;
+
+    console.log(`${signal} received. Shutting down...`);
+
+    const timeout = setTimeout(() => {
+        console.error("Shutdown timeout exceeded");
+        process.exit(1);
+    }, 10000);
+
+    timeout.unref();
+
+    try {
+        if (server && server.listening) {
+            await new Promise((resolve, reject) => {
+                server.close((error) => {
+                    if (error) {
+                        reject(error);
+                    } else {
+                        resolve();
+                    }
+                });
+            });
+        }
+
+        await closeDB();
+
+        clearTimeout(timeout);
+
+        console.log("Server stopped successfully");
+
+        process.exit(exitCode);
+
+    } catch (error) {
+        console.error("Shutdown failed:", error.message);
+        process.exit(1);
+    }
+}
+
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+
+startServer();
