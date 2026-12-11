@@ -1,14 +1,14 @@
-
 const express = require("express");
+const healthRoutes = require("./routes/health.routes");
 
 const app = express();
 
-const PORT = 5000;
-
-// Middleware pour lire les données JSON
+// Middlewares
 app.use(express.json());
 
-// Route de test
+// Routes
+app.use("/api/health", healthRoutes);
+
 app.get("/", (req, res) => {
     res.status(200).json({
         message: "Bienvenue sur l'API ServiceQrib !",
@@ -16,9 +16,4 @@ app.get("/", (req, res) => {
     });
 });
 
-// Démarrage du serveur
-app.listen(PORT, () => {
-    console.log(`ServiceQrib API running on http://localhost:${PORT}`);
-});
-
-// Test auto-restart with Nodemon
+module.exports = app;
