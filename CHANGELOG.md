@@ -4,7 +4,7 @@ Toutes les modifications importantes du projet ServiceQrib sont documentées dan
 
 Le format s'inspire de Keep a Changelog et le projet adopte le Semantic Versioning.
 
-## [0.2.0] - Unreleased
+## [0.2.0] - 2026-12-11
 
 ## [0.2.0] - À publier
 

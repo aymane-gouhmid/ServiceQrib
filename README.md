@@ -258,7 +258,7 @@ Le projet adopte une organisation inspirée de GitHub Flow :
 - [x] Refactoring du backend.
 - [x] Tests automatisés initiaux.
 - [x] Configuration du pipeline CI.
-- [ ] Validation distante du pipeline CI.
+- [x] Validation distante du pipeline CI.
 - [ ] Création des collections et des validateurs.
 - [ ] Création des index MongoDB.
 - [ ] Génération des données fictives.
