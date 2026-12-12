@@ -1,6 +1,14 @@
 const { getDB } = require("../config/database");
-const { hashPassword } = require("../utils/password");
-const { validateRegister } = require("../validators/auth.validator");
+
+const {
+    hashPassword,
+    verifyPassword
+} = require("../utils/password");
+
+const {
+    validateRegister,
+    validateLogin
+} = require("../validators/auth.validator");
 
 async function register(data) {
     const errors = validateRegister(data);
@@ -73,6 +81,52 @@ async function register(data) {
     };
 }
 
+async function login(data) {
+    const errors = validateLogin(data);
+
+    if (errors.length > 0) {
+        const error = new Error("Validation failed");
+        error.statusCode = 400;
+        error.details = errors;
+        throw error;
+    }
+
+    const db = getDB();
+    const users = db.collection("users");
+
+    const email = data.email.trim().toLowerCase();
+
+    const user = await users.findOne({ email });
+
+    if (!user) {
+        const error = new Error("Invalid credentials");
+        error.statusCode = 401;
+        throw error;
+    }
+
+    const isPasswordValid = await verifyPassword(
+        user.passwordHash,
+        data.password
+    );
+
+    if (!isPasswordValid || !user.isActive) {
+        const error = new Error("Invalid credentials");
+        error.statusCode = 401;
+        throw error;
+    }
+
+    return {
+        _id: user._id,
+        email: user.email,
+        role: user.role,
+        profile: user.profile,
+        isActive: user.isActive,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt
+    };
+}
+
 module.exports = {
-    register
+    register,
+    login
 };

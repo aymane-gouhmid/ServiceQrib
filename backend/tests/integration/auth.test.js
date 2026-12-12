@@ -23,6 +23,7 @@ const {
 } = require("../../src/config/database");
 
 const REGISTER_URL = "/api/auth/register";
+const LOGIN_URL = "/api/auth/login";
 
 const TEST_PASSWORD = "TestPassword123!";
 
@@ -77,6 +78,31 @@ function registerUser(user) {
     return request(app)
         .post(REGISTER_URL)
         .send(user);
+}
+
+function loginUser(data) {
+    return request(app)
+        .post(LOGIN_URL)
+        .send(data);
+}
+
+async function createRegisteredUser(overrides = {}) {
+    const user = createTestUser(overrides);
+
+    const response = await registerUser(user);
+
+    assert.equal(response.statusCode, 201);
+
+    return user;
+}
+
+function assertAuthenticationError(response) {
+    assert.equal(response.statusCode, 401);
+
+    assert.deepEqual(response.body, {
+        success: false,
+        message: "Invalid credentials"
+    });
 }
 
 function assertValidationError(response, message) {
@@ -454,4 +480,313 @@ describe("Authentication - Register", () => {
 
         assert.equal(count, 1);
     });
+});
+
+
+describe("Authentication - Login", () => {
+
+    test("Should login a CLIENT successfully", async () => {
+        const user = await createRegisteredUser();
+
+        const response = await loginUser({
+            email: user.email,
+            password: user.password
+        });
+
+        assert.equal(response.statusCode, 200);
+        assert.equal(response.body.success, true);
+        assert.equal(response.body.message, "Login successful");
+        assert.equal(response.body.data.email, user.email);
+        assert.equal(response.body.data.role, "CLIENT");
+        assert.equal(response.body.data.isActive, true);
+    });
+
+    test("Should login a PROVIDER successfully", async () => {
+        const user = await createRegisteredUser({
+            role: "PROVIDER"
+        });
+
+        const response = await loginUser({
+            email: user.email,
+            password: user.password
+        });
+
+        assert.equal(response.statusCode, 200);
+        assert.equal(response.body.success, true);
+        assert.equal(response.body.data.role, "PROVIDER");
+    });
+
+    test("Should login an ADMIN successfully", async () => {
+        const user = createTestUser({
+            role: "ADMIN"
+        });
+
+        const passwordHash = await argon2.hash(
+            user.password,
+            {
+                type: argon2.argon2id,
+                memoryCost: 19456,
+                timeCost: 2,
+                parallelism: 1
+            }
+        );
+
+        const now = new Date();
+
+        assertSafeTestDatabase();
+
+        await db.collection("users").insertOne({
+            email: user.email,
+            passwordHash,
+            role: "ADMIN",
+            profile: {
+                firstName: user.firstName,
+                lastName: user.lastName,
+                phone: user.phone
+            },
+            isActive: true,
+            createdAt: now,
+            updatedAt: now
+        });
+
+        const response = await loginUser({
+            email: user.email,
+            password: user.password
+        });
+
+        assert.equal(response.statusCode, 200);
+        assert.equal(response.body.success, true);
+        assert.equal(response.body.data.role, "ADMIN");
+    });
+
+    test("Should normalize the email address during login", async () => {
+        const user = await createRegisteredUser();
+
+        const response = await loginUser({
+            email: `  ${user.email.toUpperCase()}  `,
+            password: user.password
+        });
+
+        assert.equal(response.statusCode, 200);
+
+        assert.equal(
+            response.body.data.email,
+            user.email
+        );
+    });
+
+    test("Should not expose password information during login", async () => {
+        const user = await createRegisteredUser();
+
+        const response = await loginUser({
+            email: user.email,
+            password: user.password
+        });
+
+        assert.equal(response.statusCode, 200);
+
+        assert.equal(
+            Object.hasOwn(response.body.data, "passwordHash"),
+            false
+        );
+
+        assert.equal(
+            Object.hasOwn(response.body.data, "password"),
+            false
+        );
+
+        assert.ok(!response.text.includes(user.password));
+        assert.ok(!response.text.includes("$argon2id$"));
+    });
+
+    test("Should reject an incorrect password", async () => {
+        const user = await createRegisteredUser();
+
+        const response = await loginUser({
+            email: user.email,
+            password: "WrongPassword123!"
+        });
+
+        assertAuthenticationError(response);
+    });
+
+    test("Should reject an unknown email address", async () => {
+        const user = createTestUser();
+
+        const response = await loginUser({
+            email: user.email,
+            password: user.password
+        });
+
+        assertAuthenticationError(response);
+    });
+
+    test("Should reject an inactive account", async () => {
+        const user = await createRegisteredUser();
+
+        assertSafeTestDatabase();
+
+        const result = await db.collection("users").updateOne(
+            { email: user.email },
+            {
+                $set: {
+                    isActive: false,
+                    updatedAt: new Date()
+                }
+            }
+        );
+
+        assert.equal(result.modifiedCount, 1);
+
+        const response = await loginUser({
+            email: user.email,
+            password: user.password
+        });
+
+        assertAuthenticationError(response);
+    });
+
+    test("Should reject an invalid email address during login", async () => {
+        const response = await loginUser({
+            email: "invalid-email",
+            password: TEST_PASSWORD
+        });
+
+        assertValidationError(
+            response,
+            "Invalid email address"
+        );
+    });
+
+    test("Should reject an empty password", async () => {
+        const user = createTestUser();
+
+        const response = await loginUser({
+            email: user.email,
+            password: ""
+        });
+
+        assertValidationError(
+            response,
+            "Invalid password"
+        );
+    });
+
+    test("Should reject missing login fields", async () => {
+        const response = await loginUser({});
+
+        assert.equal(response.statusCode, 400);
+        assert.equal(response.body.success, false);
+        assert.equal(response.body.message, "Validation failed");
+
+        assert.deepEqual(response.body.details, [
+            "Invalid email address",
+            "Invalid password"
+        ]);
+    });
+
+    test("Should reject NoSQL injection attempts", async () => {
+        const response = await loginUser({
+            email: { $ne: null },
+            password: { $ne: null }
+        });
+
+        assertValidationError(
+            response,
+            "Invalid email address"
+        );
+
+        assertValidationError(
+            response,
+            "Invalid password"
+        );
+    });
+
+    test("Should prevent role manipulation during login", async () => {
+        const user = await createRegisteredUser();
+
+        const response = await loginUser({
+            email: user.email,
+            password: user.password,
+            role: "ADMIN"
+        });
+
+        assert.equal(response.statusCode, 200);
+
+        assert.equal(
+            response.body.data.role,
+            "CLIENT"
+        );
+
+        const storedUser = await db.collection("users").findOne({
+            email: user.email
+        });
+
+        assert.ok(storedUser);
+        assert.equal(storedUser.role, "CLIENT");
+    });
+
+    test("Should return consistent authentication error responses", async () => {
+        const activeUser = await createRegisteredUser();
+        const inactiveUser = await createRegisteredUser();
+        const unknownUser = createTestUser();
+
+        assertSafeTestDatabase();
+
+        const result = await db.collection("users").updateOne(
+            { email: inactiveUser.email },
+            {
+                $set: {
+                    isActive: false,
+                    updatedAt: new Date()
+                }
+            }
+        );
+
+        assert.equal(result.modifiedCount, 1);
+
+        const wrongPasswordResponse = await loginUser({
+            email: activeUser.email,
+            password: "WrongPassword123!"
+        });
+
+        const unknownEmailResponse = await loginUser({
+            email: unknownUser.email,
+            password: unknownUser.password
+        });
+
+        const inactiveAccountResponse = await loginUser({
+            email: inactiveUser.email,
+            password: inactiveUser.password
+        });
+
+        assertAuthenticationError(wrongPasswordResponse);
+        assertAuthenticationError(unknownEmailResponse);
+        assertAuthenticationError(inactiveAccountResponse);
+
+        assert.deepEqual(
+            wrongPasswordResponse.body,
+            unknownEmailResponse.body
+        );
+
+        assert.deepEqual(
+            wrongPasswordResponse.body,
+            inactiveAccountResponse.body
+        );
+    });
+
+    test("Should reject a password exceeding 128 characters", async () => {
+        const user = createTestUser();
+
+        const response = await loginUser({
+            email: user.email,
+            password: "a".repeat(129)
+        });
+
+        assertValidationError(
+            response,
+            "Invalid password"
+        );
+    });
+
 });

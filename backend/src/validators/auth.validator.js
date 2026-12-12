@@ -56,6 +56,37 @@ function validateRegister(data) {
     return errors;
 }
 
+function validateLogin(data) {
+    const errors = [];
+
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+        return ["Invalid request body"];
+    }
+
+    const { email, password } = data;
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (
+        typeof email !== "string" ||
+        email.trim().length > 254 ||
+        !emailRegex.test(email.trim())
+    ) {
+        errors.push("Invalid email address");
+    }
+
+    if (
+        typeof password !== "string" ||
+        password.length === 0 ||
+        password.length > 128
+    ) {
+        errors.push("Invalid password");
+    }
+
+    return errors;
+}
+
 module.exports = {
-    validateRegister
+    validateRegister,
+    validateLogin
 };
