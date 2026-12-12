@@ -1,15 +1,15 @@
 {
   "name": "backend",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "",
   "main": "src/server.js",
-"scripts": {
+  "scripts": {
     "test": "node --test tests/health.test.js",
     "test:integration": "node --test tests/integration/database.test.js",
     "test:all": "npm test && npm run test:integration",
     "start": "node src/server.js",
     "dev": "nodemon src/server.js"
-},
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
