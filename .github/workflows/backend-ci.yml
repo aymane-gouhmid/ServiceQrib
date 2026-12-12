@@ -18,6 +18,18 @@ jobs:
     name: Backend Tests
     runs-on: ubuntu-latest
 
+    services:
+      mongodb:
+        image: mongo:9.0.4
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval \"db.adminCommand('ping')\""
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+          --health-start-period 20s
+
     defaults:
       run:
         working-directory: backend
@@ -36,8 +48,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run automated tests
-        run: npm test
+      - name: Run all backend tests
+        run: npm run test:all
 
       - name: Security audit
         run: npm audit --audit-level=high

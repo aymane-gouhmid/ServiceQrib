@@ -2,11 +2,19 @@
 
 **Marketplace géolocalisée de services de proximité**
 
+![Version](https://img.shields.io/badge/version-0.3.0-blue)
+![Node.js](https://img.shields.io/badge/Node.js-24-339933)
+![MongoDB](https://img.shields.io/badge/MongoDB-9.0.4-47A248)
+![Tests](https://img.shields.io/badge/tests-45%20passed-brightgreen)
+![Backend CI](https://github.com/aymane-gouhmid/ServiceQrib/actions/workflows/backend-ci.yml/badge.svg)
+
 ## 1. Présentation du projet
 
-ServiceQrib est une application web permettant aux utilisateurs de rechercher des prestataires de services à proximité selon leur métier, leur localisation géographique, leur disponibilité et leurs évaluations.
+ServiceQrib est un projet d'application web permettant aux particuliers de rechercher des prestataires de services à proximité selon leur métier, leur localisation géographique, leur disponibilité et leurs évaluations.
 
 Le projet exploite les fonctionnalités géospatiales de MongoDB afin de proposer une recherche locale multicritère.
+
+Il est réalisé dans le cadre du module Bases de données NoSQL.
 
 ## 2. Objectifs du projet
 
@@ -15,23 +23,27 @@ Le projet exploite les fonctionnalités géospatiales de MongoDB afin de propose
 - Visualiser les prestataires sur une carte interactive.
 - Exploiter les requêtes géospatiales et les agrégations MongoDB.
 - Développer une API REST structurée, sécurisée et maintenable.
+- Mettre en place une démarche de développement progressive avec Git, des tests automatisés et une intégration continue.
 
 ## 3. Technologies utilisées
 
-| Technologie | Utilisation |
-|---|---|
-| MongoDB | Base de données NoSQL |
-| Node.js | Environnement d'exécution backend |
-| Express.js | Développement de l'API REST |
-| React | Interface utilisateur |
-| Leaflet | Cartographie interactive |
-| GeoJSON | Représentation des données géographiques |
-| Index 2dsphere | Recherche géospatiale |
-| MongoDB Compass | Administration et exploration des données |
-| Supertest | Tests HTTP automatisés |
-| Node.js Test Runner | Exécution des tests |
-| Git et GitHub | Gestion des versions |
-| GitHub Actions | Intégration continue |
+| Technologie | Utilisation | État |
+|---|---|---|
+| MongoDB 9.0.4 | Base de données NoSQL | Implémenté |
+| Node.js 24 | Environnement d'exécution backend | Implémenté |
+| Express.js | Développement de l'API REST | En cours |
+| MongoDB Node.js Driver | Communication avec MongoDB | Implémenté |
+| GeoJSON | Représentation des données géographiques | Implémenté |
+| Index 2dsphere | Recherche géospatiale | Implémenté |
+| JSON Schema | Validation des documents MongoDB | Implémenté |
+| MongoDB Compass | Administration et exploration des données | Utilisé |
+| React | Interface utilisateur | Planifié |
+| Leaflet | Cartographie interactive | Planifié |
+| Supertest | Tests HTTP automatisés | Implémenté |
+| Node.js Test Runner | Exécution des tests automatisés | Implémenté |
+| Docker | Service MongoDB dans la CI | Implémenté |
+| Git et GitHub | Gestion des versions | Implémenté |
+| GitHub Actions | Intégration continue | Implémenté |
 
 ## 4. Architecture du projet
 
@@ -48,30 +60,74 @@ ServiceQrib/
 │   │   │   └── health.controller.js
 │   │   ├── middleware/
 │   │   ├── models/
+│   │   │   ├── user.schema.js
+│   │   │   ├── profession.schema.js
+│   │   │   ├── provider.schema.js
+│   │   │   ├── review.schema.js
+│   │   │   └── refresh-token.schema.js
 │   │   ├── routes/
 │   │   │   └── health.routes.js
 │   │   ├── app.js
 │   │   └── server.js
 │   ├── tests/
+│   │   ├── integration/
+│   │   │   └── database.test.js
 │   │   └── health.test.js
 │   ├── .env.example
 │   ├── package.json
 │   └── package-lock.json
 ├── database/
+│   ├── data/
+│   │   ├── cities.js
+│   │   ├── names.js
+│   │   └── professions.js
+│   └── scripts/
+│       ├── indexes.js
+│       ├── init-db.js
+│       └── seed-db.js
 ├── docs/
+│   ├── database/
+│   │   ├── README.md
+│   │   ├── data-model.md
+│   │   ├── indexes.md
+│   │   ├── seed-data.md
+│   │   └── geospatial-queries.md
+│   └── development/
+│       ├── database-scripts.md
+│       ├── testing.md
+│       └── continuous-integration.md
 ├── frontend/
 ├── .gitattributes
 ├── .gitignore
+├── CHANGELOG.md
 └── README.md
 ```
 
+### Organisation des composants
+
+| Composant | Responsabilité |
+|---|---|
+| `backend/src/config/` | Configuration et connexion à MongoDB |
+| `backend/src/controllers/` | Traitement des requêtes HTTP |
+| `backend/src/models/` | Schémas de validation MongoDB |
+| `backend/src/routes/` | Définition des routes de l'API |
+| `backend/tests/` | Tests HTTP et tests d'intégration |
+| `database/data/` | Sources des données fictives |
+| `database/scripts/` | Initialisation, indexation et peuplement de la base |
+| `.github/workflows/` | Configuration de l'intégration continue |
+| `docs/` | Documentation technique |
+| `frontend/` | Future interface utilisateur |
+
 ## 5. Prérequis
 
-- Node.js 24
-- npm
-- MongoDB Community Server
-- Git
-- MongoDB Compass (recommandé)
+- Node.js 24.
+- npm.
+- MongoDB Community Server 9.0.4, version de référence du projet.
+- Git.
+- MongoDB Shell (`mongosh`), recommandé.
+- MongoDB Compass, recommandé.
+
+Docker est utilisé dans GitHub Actions, mais n'est pas obligatoire pour le développement local avec une installation native de MongoDB.
 
 ## 6. Installation et configuration
 
@@ -82,7 +138,11 @@ git clone https://github.com/aymane-gouhmid/ServiceQrib.git
 cd ServiceQrib
 ```
 
+L'accès au dépôt nécessite les autorisations GitHub appropriées.
+
 ### 6.2. Installer les dépendances
+
+Depuis la racine du projet :
 
 ```bash
 cd backend
@@ -91,7 +151,7 @@ npm ci
 
 ### 6.3. Configurer les variables d'environnement
 
-Créer un fichier `.env` à partir du fichier `.env.example`.
+Créer un fichier `.env` dans le dossier `backend/` à partir du fichier `.env.example`.
 
 Sous Windows PowerShell :
 
@@ -116,19 +176,72 @@ MONGODB_DB_NAME=local_services
 
 Le fichier `.env` est exclu du suivi Git afin de protéger les informations de configuration sensibles.
 
-### 6.4. Démarrer MongoDB
+### 6.4. Vérifier MongoDB
 
-Vérifier que le service MongoDB est démarré avant de lancer le backend.
+S'assurer que le serveur MongoDB est démarré.
 
-### 6.5. Démarrer le backend
+Sous Windows, lorsque MongoDB est installé comme service :
 
-Mode développement avec redémarrage automatique :
+```powershell
+Get-Service MongoDB
+```
+
+Vérifier la version du serveur :
 
 ```bash
+mongosh --quiet --eval "db.version()"
+```
+
+Vérifier sa disponibilité :
+
+```bash
+mongosh --quiet --eval "db.adminCommand('ping')"
+```
+
+### 6.5. Initialiser la base de données
+
+Revenir à la racine du projet :
+
+```bash
+cd ..
+```
+
+Exécuter le script d'initialisation :
+
+```bash
+node database/scripts/init-db.js
+```
+
+Ce script assure :
+
+- La création des cinq collections MongoDB.
+- L'installation des validateurs JSON Schema.
+- La création des index classiques.
+- La création de l'index géospatial `2dsphere`.
+- La mise à jour des validateurs des collections existantes.
+
+### 6.6. Générer les données fictives
+
+Depuis la racine du projet :
+
+```bash
+node database/scripts/seed-db.js
+```
+
+Ce script génère les professions, les utilisateurs, les prestataires et les avis fictifs. Il calcule également les notes des prestataires à partir des avis publiés.
+
+Les scripts sont conçus pour être réexécutés sans créer de doublons. Le seed peut actualiser les notes agrégées lorsque les avis ont changé.
+
+Le script de peuplement est réservé aux environnements locaux de développement et de test autorisés.
+
+### 6.7. Démarrer le backend
+
+```bash
+cd backend
 npm run dev
 ```
 
-Mode standard :
+Pour un démarrage sans redémarrage automatique :
 
 ```bash
 npm start
@@ -138,16 +251,163 @@ L'API est accessible à l'adresse suivante :
 
 http://localhost:5000
 
-## 7. API REST
+## 7. Base de données MongoDB
 
-### Endpoints disponibles
+### 7.1. Collections
+
+La base de données repose sur cinq collections.
+
+| Collection | Responsabilité | Documents après seed |
+|---|---|---:|
+| `users` | Comptes utilisateurs et rôles | 101 |
+| `professions` | Catalogue des métiers | 10 |
+| `providers` | Profils des prestataires | 80 |
+| `reviews` | Avis et évaluations | 234 |
+| `refresh_tokens` | Gestion future des jetons de renouvellement | 0 |
+| **Total** | | **425** |
+
+### 7.2. Validation des documents
+
+Chaque collection dispose d'un validateur MongoDB basé sur `$jsonSchema`.
+
+Les validateurs contrôlent notamment :
+
+- Les champs obligatoires.
+- Les types BSON.
+- Les valeurs autorisées.
+- Les coordonnées géographiques.
+- Les notes et leur cohérence.
+- Les statuts de disponibilité.
+- Les dates.
+
+La validation utilise les paramètres `validationLevel: strict` et `validationAction: error`.
+
+### 7.3. Indexation
+
+La base comporte 16 index :
+
+- 5 index automatiques sur `_id`.
+- 11 index personnalisés.
+- 1 index géospatial `2dsphere`, inclus dans les 11 index personnalisés.
+
+Les index personnalisés comprennent des index uniques, simples, composés et géospatiaux.
+
+### 7.4. Données géographiques
+
+Les positions des prestataires sont représentées au format GeoJSON.
+
+Exemple :
+
+```json
+{
+  "type": "Point",
+  "coordinates": [-7.5898, 33.577597]
+}
+```
+
+L'ordre des coordonnées est :
+
+```text
+[longitude, latitude]
+```
+
+Le champ `location` dispose d'un index `2dsphere`.
+
+Les opérations géospatiales `$near` et `$geoNear` sont implémentées et vérifiées dans les tests d'intégration MongoDB.
+
+Leur exposition à travers des endpoints REST dédiés est prévue dans une prochaine version.
+
+### 7.5. Distribution des prestataires
+
+Les 80 prestataires fictifs sont répartis dans six villes marocaines.
+
+| Ville | Nombre de prestataires |
+|---|---:|
+| Casablanca | 24 |
+| Rabat | 16 |
+| Marrakech | 14 |
+| Fès | 10 |
+| Tanger | 8 |
+| Agadir | 8 |
+| **Total** | **80** |
+
+Le jeu de données comprend dix professions, avec huit prestataires par profession.
+
+### 7.6. Utilisateurs fictifs
+
+| Rôle | Nombre |
+|---|---:|
+| PROVIDER | 80 |
+| CLIENT | 20 |
+| ADMIN | 1 |
+| **Total** | **101** |
+
+Les comptes fictifs utilisent des adresses électroniques de test et une valeur sentinelle non utilisable comme mot de passe valide.
+
+Les noms, coordonnées et informations de contact générés sont destinés exclusivement à la démonstration et aux tests.
+
+### 7.7. Avis et évaluations
+
+| Statut | Nombre d'avis |
+|---|---:|
+| `published` | 183 |
+| `pending` | 30 |
+| `rejected` | 21 |
+| **Total** | **234** |
+
+Seuls les avis publiés sont utilisés pour calculer les notes moyennes.
+
+Le jeu de données contient :
+
+- 67 prestataires évalués.
+- 13 prestataires sans évaluation.
+
+### 7.8. Environnements de base de données
+
+| Base de données | Utilisation |
+|---|---|
+| `local_services` | Développement local |
+| `local_services_test` | Tests manuels |
+| `local_services_integration_test` | Tests d'intégration automatisés |
+
+Les tests automatisés utilisent une base dédiée afin de ne pas modifier les données de développement.
+
+### Documentation technique MongoDB
+
+Une documentation détaillée de la base de données est disponible dans le dossier [`docs/database/`](docs/database/README.md).
+
+| Document | Description |
+|---|---|
+| [Présentation générale](docs/database/README.md) | Architecture MongoDB, collections, environnements et fonctionnalités |
+| [Modèle de données](docs/database/data-model.md) | Schémas, champs BSON, relations et contraintes de validation |
+| [Documentation des index](docs/database/indexes.md) | Index simples, composés, uniques et géospatiaux |
+| [Données fictives](docs/database/seed-data.md) | Algorithmes de génération, peuplement, idempotence et sécurité |
+| [Requêtes géospatiales](docs/database/geospatial-queries.md) | GeoJSON, `$near`, `$geoNear`, recherche par rayon et filtrage multicritère |
+
+Cette documentation constitue la référence technique de la fondation MongoDB de ServiceQrib et présente les fonctionnalités validées ainsi que les évolutions prévues.
+
+### Documentation technique du développement
+
+La documentation suivante présente les procédures techniques utilisées pour automatiser la préparation de la base de données, vérifier le fonctionnement du backend et assurer l'intégration continue du projet.
+
+| Document | Description |
+|---|---|
+| [Scripts MongoDB](docs/development/database-scripts.md) | Initialisation, peuplement, configuration des environnements, idempotence et sécurité des scripts. |
+| [Tests automatisés](docs/development/testing.md) | Architecture des tests, tests HTTP, tests d'intégration MongoDB et procédures de validation. |
+| [Intégration continue](docs/development/continuous-integration.md) | Configuration GitHub Actions, service MongoDB, exécution des tests, audit de sécurité et maintenance du pipeline. |
+
+Ces documents constituent une référence technique pour les développeurs et facilitent la maintenance, la reproductibilité et l'évolution du projet ServiceQrib.
+
+## 8. API REST
+
+### 8.1. Endpoints disponibles
 
 | Méthode | Endpoint | Description |
 |---|---|---|
 | GET | `/` | Vérification de l'accessibilité de l'API |
 | GET | `/api/health` | Vérification de l'état de l'API et de MongoDB |
 
-### Health Check
+### 8.2. Health Check
 
 Lorsque MongoDB est disponible, l'endpoint retourne un statut HTTP `200 OK`.
 
@@ -165,7 +425,7 @@ Exemple de réponse :
 
 Lorsque MongoDB est indisponible, l'endpoint retourne un statut HTTP `503 Service Unavailable`.
 
-## 8. Gestion de la connexion MongoDB
+## 9. Gestion de la connexion MongoDB
 
 Le backend utilise le driver officiel MongoDB pour Node.js.
 
@@ -181,47 +441,111 @@ Le serveur HTTP démarre uniquement après une connexion réussie à MongoDB.
 
 Le backend prend également en charge un arrêt contrôlé (Graceful Shutdown) lors de la réception des signaux `SIGINT` et `SIGTERM`.
 
-## 9. Tests automatisés
+## 10. Tests automatisés
 
-Les tests utilisent Node.js Test Runner et Supertest.
+Les tests utilisent Node.js Test Runner, Supertest et une instance réelle de MongoDB pour les tests d'intégration.
 
-Pour exécuter les tests :
+Toutes les commandes suivantes doivent être exécutées depuis le dossier `backend/`.
+
+### 10.1. Tests HTTP
 
 ```bash
-cd backend
 npm test
 ```
 
-### Scénarios couverts
+Ces tests ne nécessitent pas de serveur MongoDB actif.
 
-| Test | Résultat attendu |
-|---|---|
-| Accessibilité de la route principale | HTTP 200 |
-| Base de données non initialisée | HTTP 503 |
-| Base de données disponible (simulée) | HTTP 200 |
-| Échec du ping MongoDB (simulé) | HTTP 503 |
+### 10.2. Tests d'intégration MongoDB
 
-Dernière validation locale : **4 tests réussis sur 4**.
+```bash
+npm run test:integration
+```
 
-Les tests utilisent des mocks pour simuler les réponses de MongoDB sans nécessiter une instance active de la base de données.
+Un serveur MongoDB local accessible sur le port 27017 est nécessaire.
 
-## 10. Intégration continue
+La suite initialise et peuple automatiquement la base dédiée `local_services_integration_test`.
 
-Un workflow GitHub Actions est configuré dans :
+### 10.3. Exécuter tous les tests
+
+```bash
+npm run test:all
+```
+
+### 10.4. Couverture fonctionnelle des tests
+
+| Catégorie | Nombre de tests |
+|---|---:|
+| Tests HTTP et Health Check | 4 |
+| Connexion MongoDB | 1 |
+| Structure de la base | 4 |
+| Quantité des données | 2 |
+| Distribution des données | 2 |
+| Intégrité référentielle | 4 |
+| Cohérence des évaluations | 3 |
+| Validation des documents | 7 |
+| Contraintes d'unicité | 5 |
+| Idempotence des scripts | 2 |
+| Requêtes géospatiales | 6 |
+| Sécurité des scripts | 5 |
+| **Total** | **45** |
+
+Dernière validation locale : **45 tests réussis sur 45, aucun échec.**
+
+Le taux de réussite des tests ne constitue pas une mesure de couverture du code.
+
+## 11. Intégration continue
+
+Le workflow GitHub Actions est configuré dans :
 
 `.github/workflows/backend-ci.yml`
 
-Le pipeline est conçu pour exécuter automatiquement :
+### 11.1. Environnement CI
 
-1. La récupération du code source.
-2. La configuration de Node.js 24.
-3. L'installation reproductible des dépendances avec `npm ci`.
-4. L'exécution des tests automatisés.
-5. L'audit de sécurité des dépendances.
+| Composant | Configuration |
+|---|---|
+| Runner | Ubuntu |
+| Node.js | 24 |
+| Image Docker MongoDB | `mongo:9.0.4` |
+| Port MongoDB | 27017 |
+| Installation | `npm ci` |
+| Tests | `npm run test:all` |
+| Audit | `npm audit --audit-level=high` |
+
+### 11.2. Fonctionnement du pipeline
+
+1. Préparation du runner Ubuntu.
+2. Démarrage du conteneur MongoDB.
+3. Vérification de la disponibilité de MongoDB avec un Health Check.
+4. Récupération du code source.
+5. Configuration de Node.js.
+6. Installation des dépendances.
+7. Exécution des tests HTTP et MongoDB.
+8. Audit de sécurité des dépendances.
+9. Suppression du conteneur et nettoyage de l'environnement.
 
 Le workflow se déclenche lors des pushs sur les branches `main` et `feature/**`, ainsi que lors des pull requests vers `main`.
 
-## 11. Gestion des versions
+La configuration MongoDB utilisée dans la CI est temporaire et réservée aux tests.
+
+Dernière validation distante : workflow Backend CI #7 réussi en 33 secondes.
+
+## 12. Sécurité et limites actuelles
+
+Les mécanismes suivants sont actuellement mis en place :
+
+- Exclusion du fichier `.env` du suivi Git.
+- Validation des documents au niveau de MongoDB.
+- Contraintes d'unicité.
+- Restriction du script de peuplement aux environnements autorisés.
+- Isolation de la base des tests d'intégration.
+- Audit automatisé des dépendances npm.
+- Permissions minimales du workflow GitHub Actions.
+
+L'authentification, l'autorisation et la gestion effective des jetons seront implémentées dans une prochaine version.
+
+La configuration MongoDB locale et celle de la CI ne doivent pas être utilisées directement en production. Un déploiement réel nécessitera notamment une authentification MongoDB, des permissions adaptées et une configuration réseau sécurisée.
+
+## 13. Gestion des versions
 
 Le projet adopte une organisation inspirée de GitHub Flow :
 
@@ -229,7 +553,27 @@ Le projet adopte une organisation inspirée de GitHub Flow :
 - `feature/*` : branches dédiées au développement des fonctionnalités.
 - Pull Requests : intégration des fonctionnalités après vérification.
 
-## 12. État du développement
+La gestion des versions repose sur :
+
+- Semantic Versioning (SemVer).
+- Conventional Commits.
+- Git Tags.
+- GitHub Releases.
+- Un historique des modifications dans [CHANGELOG.md](CHANGELOG.md).
+
+### Historique des versions
+
+| Version | Description | État |
+|---|---|---|
+| v0.1.0 | Initialisation du projet | Historique |
+| v0.2.0 | Backend Foundation | Pré-release publiée |
+| v0.3.0 | Database Initialization | En préparation |
+
+La version v0.3.0 regroupe les fondations de la base de données MongoDB, les fonctionnalités géospatiales, les données fictives, les tests d'intégration et la documentation technique.
+
+Sa publication est conditionnée par la validation finale du code et de l'intégration continue sur la branche `main`.
+
+## 14. État du développement
 
 ### Sprint 00 — Initialisation
 
@@ -249,26 +593,42 @@ Le projet adopte une organisation inspirée de GitHub Flow :
 
 ### Sprint 02 — Développement
 
+#### Feature 01 — Backend Foundation
+
 - [x] Configuration de l'environnement backend.
 - [x] Connexion à MongoDB.
 - [x] Gestion des variables d'environnement.
 - [x] Implémentation du Health Check.
 - [x] Gestion du Graceful Shutdown.
-- [x] Tests manuels de connexion et de rétablissement.
-- [x] Refactoring du backend.
-- [x] Tests automatisés initiaux.
-- [x] Configuration du pipeline CI.
-- [x] Validation distante du pipeline CI.
-- [ ] Création des collections et des validateurs.
-- [ ] Création des index MongoDB.
-- [ ] Génération des données fictives.
-- [ ] Authentification et autorisation.
-- [ ] Développement des fonctionnalités géospatiales.
-- [ ] Développement des fonctionnalités métier.
-- [ ] Développement du frontend.
-- [ ] Tests d'intégration et validation finale.
+- [x] Tests HTTP automatisés.
+- [x] Configuration initiale du pipeline CI.
+- [x] Publication de la version v0.2.0.
 
-## 13. Auteur
+#### Feature 02 — Database Initialization
+
+- [x] Définition des schémas MongoDB.
+- [x] Création des collections et des validateurs.
+- [x] Création des index classiques.
+- [x] Création de l'index géospatial 2dsphere.
+- [x] Initialisation idempotente de la base.
+- [x] Génération des données fictives.
+- [x] Vérification avec MongoDB Compass.
+- [x] Tests d'intégration MongoDB.
+- [x] Intégration de MongoDB dans GitHub Actions.
+- [x] Finalisation de la documentation technique.
+- [ ] Publication de la version v0.3.0.
+
+#### Fonctionnalités à venir
+
+- [ ] Authentification et autorisation.
+- [ ] Gestion des prestataires.
+- [ ] API de recherche géospatiale.
+- [ ] Gestion des avis et évaluations.
+- [ ] Développement du frontend React.
+- [ ] Intégration de la cartographie Leaflet.
+- [ ] Tests fonctionnels et validation finale.
+
+## 15. Auteur
 
 **Aymane GOUHMID**
 
