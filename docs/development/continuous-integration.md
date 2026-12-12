@@ -12,7 +12,7 @@ Pendant la Feature 02 — Database Initialization, le pipeline a été enrichi a
 
 Cette documentation présente l'architecture, la configuration, le fonctionnement, les résultats et les limites du système d'intégration continue.
 
-La version de référence est la version cible v0.3.0 — Database Initialization.
+La version de référence est la version v0.3.0 — Database Initialization.
 
 ## 2. Objectifs de l'intégration continue
 
@@ -1229,7 +1229,7 @@ Pendant la phase de développement initiale en version 0.x, les fonctionnalités
 |---|---|---|
 | v0.1.0 | Initialisation du projet | Historique |
 | v0.2.0 | Backend Foundation | Pré-release publiée |
-| v0.3.0 | Database Initialization | En préparation |
+| v0.3.0 | Database Initialization | Pré-release publiée |
 
 ### 23.3. Rôle de la CI dans une release
 
@@ -1796,7 +1796,7 @@ La stratégie actuelle sera progressivement enrichie avec les futures fonctionna
 
 **Sprint :** Sprint 02 — Feature 02
 
-**Version cible :** v0.3.0 — Database Initialization
+**Version de référence :** v0.3.0 — Database Initialization
 
 **Auteur :** Aymane GOUHMID
 

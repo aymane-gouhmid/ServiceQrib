@@ -6,7 +6,7 @@ ServiceQrib utilise MongoDB comme système de gestion de base de données NoSQL 
 
 La base de données constitue le socle du fonctionnement de l'application. Elle permet de stocker les utilisateurs, les professions, les profils des prestataires, les avis et les informations nécessaires à la future gestion des jetons d'authentification.
 
-Cette documentation décrit l'implémentation réalisée dans le cadre du Sprint 02, Feature 02 — Database Initialization, correspondant à la version cible v0.3.0.
+Cette documentation décrit l'implémentation réalisée dans le cadre du Sprint 02, Feature 02 — Database Initialization, correspondant à la version v0.3.0.
 
 ## 2. Choix de MongoDB
 
@@ -212,7 +212,7 @@ Pour revenir à la présentation générale du projet, consulter le [README prin
 
 **Sprint :** Sprint 02 — Feature 02
 
-**Version cible :** v0.3.0 — Database Initialization
+**Version de référence :** v0.3.0 — Database Initialization
 
 **Auteur :** Aymane GOUHMID
 

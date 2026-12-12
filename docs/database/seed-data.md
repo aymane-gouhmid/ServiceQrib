@@ -8,7 +8,7 @@ Ce mécanisme, appelé seeding, permet de disposer d'un jeu de données cohéren
 
 Le jeu de données respecte notamment l'exigence académique de disposer de 80 prestataires fictifs géolocalisés.
 
-La version de référence de cette documentation est la version cible v0.3.0.
+La version de référence de cette documentation est la version v0.3.0.
 
 ## 2. Objectifs du seeding
 
@@ -1155,7 +1155,7 @@ Des jeux de données plus volumineux pourront être développés ultérieurement
 
 **Sprint :** Sprint 02 — Feature 02
 
-**Version cible :** v0.3.0 — Database Initialization
+**Version de référence :** v0.3.0 — Database Initialization
 
 **Auteur :** Aymane GOUHMID
 

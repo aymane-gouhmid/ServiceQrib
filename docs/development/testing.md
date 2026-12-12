@@ -12,7 +12,7 @@ La Feature 02 — Database Initialization a étendu cette stratégie avec une su
 
 Cette documentation présente l'architecture des tests, les outils utilisés, les scénarios couverts, les procédures d'exécution et les limites de la stratégie actuelle.
 
-La version de référence est la version cible v0.3.0.
+La version de référence est la version v0.3.0.
 
 ## 2. Objectifs de la stratégie de test
 
@@ -1638,7 +1638,7 @@ Les états de validation concernent les scénarios actuellement implémentés et
 
 **Sprint :** Sprint 02 — Feature 01 et Feature 02
 
-**Version cible :** v0.3.0 — Database Initialization
+**Version de référence :** v0.3.0 — Database Initialization
 
 **Auteur :** Aymane GOUHMID
 

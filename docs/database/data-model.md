@@ -6,7 +6,7 @@ Le modèle de données de ServiceQrib repose sur une architecture documentaire M
 
 Cette documentation décrit les collections, les champs, les types BSON, les relations et les contraintes de validation implémentés dans le cadre du Sprint 02, Feature 02 — Database Initialization.
 
-La version de référence est la version cible v0.3.0.
+La version de référence est la version v0.3.0.
 
 ## 2. Stratégie de modélisation
 
@@ -764,7 +764,7 @@ Les règles métier prévues ne doivent pas être considérées comme entièreme
 
 **Sprint :** Sprint 02 — Feature 02
 
-**Version cible :** v0.3.0 — Database Initialization
+**Version de référence :** v0.3.0 — Database Initialization
 
 **Auteur :** Aymane GOUHMID
 

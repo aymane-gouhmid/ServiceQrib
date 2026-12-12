@@ -8,7 +8,7 @@ Il présente l'organisation, la configuration, le fonctionnement et les procédu
 
 Les scripts permettent d'automatiser la préparation de la base de données et de disposer d'un environnement de développement reproductible.
 
-La version de référence de cette documentation est la version cible v0.3.0.
+La version de référence de cette documentation est la version v0.3.0.
 
 ## 2. Objectifs de l'automatisation
 
@@ -1411,7 +1411,7 @@ Les modifications doivent être validées sur une branche de développement avan
 
 ## 19. Limites et améliorations futures
 
-Les scripts actuels répondent aux besoins d'initialisation et de peuplement de la version v0.3.0 en préparation.
+Les scripts actuels répondent aux besoins d'initialisation et de peuplement de la version v0.3.0.
 
 Plusieurs améliorations pourront être étudiées ultérieurement :
 
@@ -1479,7 +1479,7 @@ Commandes à exécuter depuis le dossier `backend/` :
 
 **Sprint :** Sprint 02 — Feature 02
 
-**Version cible :** v0.3.0 — Database Initialization
+**Version de référence :** v0.3.0 — Database Initialization
 
 **Auteur :** Aymane GOUHMID
 

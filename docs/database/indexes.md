@@ -6,7 +6,7 @@ L'indexation constitue un élément essentiel de l'architecture MongoDB de Servi
 
 Les index permettent d'améliorer l'efficacité de certaines opérations de recherche, de garantir des contraintes d'unicité et de prendre en charge les recherches géospatiales.
 
-Cette documentation présente les index implémentés dans le cadre du Sprint 02, Feature 02 — Database Initialization, correspondant à la version cible v0.3.0.
+Cette documentation présente les index implémentés dans le cadre du Sprint 02, Feature 02 — Database Initialization, correspondant à la version v0.3.0.
 
 ## 2. Objectifs de l'indexation
 
@@ -797,7 +797,7 @@ Les index actuels constituent une première stratégie adaptée aux besoins iden
 
 **Sprint :** Sprint 02 — Feature 02
 
-**Version cible :** v0.3.0 — Database Initialization
+**Version de référence :** v0.3.0 — Database Initialization
 
 **Auteur :** Aymane GOUHMID
 

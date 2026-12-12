@@ -567,11 +567,13 @@ La gestion des versions repose sur :
 |---|---|---|
 | v0.1.0 | Initialisation du projet | Historique |
 | v0.2.0 | Backend Foundation | Pré-release publiée |
-| v0.3.0 | Database Initialization | En préparation |
+| v0.3.0 | Database Initialization | Pré-release publiée |
 
 La version v0.3.0 regroupe les fondations de la base de données MongoDB, les fonctionnalités géospatiales, les données fictives, les tests d'intégration et la documentation technique.
 
-Sa publication est conditionnée par la validation finale du code et de l'intégration continue sur la branche `main`.
+La version v0.3.0 a été publiée le 12 décembre 2026 après la fusion de la Pull Request #2 et la validation de l'intégration continue sur la branche `main`.
+
+[Consulter la pré-release v0.3.0](https://github.com/aymane-gouhmid/ServiceQrib/releases/tag/v0.3.0).
 
 ## 14. État du développement
 
@@ -616,7 +618,7 @@ Sa publication est conditionnée par la validation finale du code et de l'intég
 - [x] Tests d'intégration MongoDB.
 - [x] Intégration de MongoDB dans GitHub Actions.
 - [x] Finalisation de la documentation technique.
-- [ ] Publication de la version v0.3.0.
+- [x] Publication de la version v0.3.0.
 
 #### Fonctionnalités à venir
 

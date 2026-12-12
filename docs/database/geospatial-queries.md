@@ -10,7 +10,7 @@ MongoDB fournit des fonctionnalités natives permettant de stocker, d'indexer et
 
 Cette documentation présente les fonctionnalités géospatiales mises en place et vérifiées dans le cadre du Sprint 02, Feature 02 — Database Initialization.
 
-La version de référence est la version cible v0.3.0.
+La version de référence est la version v0.3.0.
 
 À ce stade, les requêtes sont exécutées directement dans MongoDB Shell, MongoDB Compass et les tests d'intégration. Leur exposition à travers une API REST sera réalisée ultérieurement.
 
@@ -1120,7 +1120,7 @@ La conception du projet prévoit un endpoint de recherche géospatiale de la for
 GET /api/providers/nearby
 ```
 
-Cet endpoint n'est pas encore implémenté dans la version v0.3.0 en préparation.
+Cet endpoint n'est pas encore implémenté dans la version v0.3.0.
 
 ### 17.2. Paramètres envisagés
 
@@ -1298,7 +1298,7 @@ Elle constitue une base technique pour le développement ultérieur des services
 
 **Sprint :** Sprint 02 — Feature 02
 
-**Version cible :** v0.3.0 — Database Initialization
+**Version de référence :** v0.3.0 — Database Initialization
 
 **Auteur :** Aymane GOUHMID
 
