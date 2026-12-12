@@ -1,0 +1,60 @@
+const firstNames = [
+    "Mohamed",
+    "Ahmed",
+    "Youssef",
+    "Omar",
+    "Hamza",
+    "Amine",
+    "Mehdi",
+    "Anas",
+    "Yassine",
+    "Ayoub",
+    "Khalid",
+    "Hassan",
+    "Mustapha",
+    "Rachid",
+    "Karim",
+    "Zakaria",
+    "Soufiane",
+    "Bilal",
+    "Adil",
+    "Ismail",
+    "Amina",
+    "Fatima",
+    "Sara",
+    "Salma",
+    "Imane",
+    "Khadija",
+    "Maryam",
+    "Hajar",
+    "Nadia",
+    "Asmae"
+];
+
+const lastNames = [
+    "El Idrissi",
+    "Benali",
+    "Alaoui",
+    "Amrani",
+    "Bennani",
+    "El Fassi",
+    "Berrada",
+    "Mansouri",
+    "Tazi",
+    "Chraibi",
+    "El Mansouri",
+    "Bouzid",
+    "Naciri",
+    "Lahlou",
+    "Bennis",
+    "El Amrani",
+    "Haddad",
+    "Saidi",
+    "Ait Ali",
+    "Ait Omar"
+];
+
+module.exports = {
+    firstNames,
+    lastNames
+};
