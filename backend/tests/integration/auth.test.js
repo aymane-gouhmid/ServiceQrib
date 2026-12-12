@@ -6,6 +6,12 @@ const path = require("node:path");
 const request = require("supertest");
 const argon2 = require("argon2");
 
+const jwt = require("jsonwebtoken");
+
+const {
+    verifyAccessToken
+} = require("../../src/services/token.service");
+
 const ROOT_DIR = path.resolve(__dirname, "../../..");
 
 const MONGODB_URI = "mongodb://127.0.0.1:27017";
@@ -14,6 +20,11 @@ const TEST_DB_NAME = "local_services_integration_test";
 process.env.NODE_ENV = "test";
 process.env.MONGODB_URI = MONGODB_URI;
 process.env.MONGODB_DB_NAME = TEST_DB_NAME;
+process.env.JWT_ACCESS_SECRET = require("node:crypto")
+    .randomBytes(64)
+    .toString("hex");
+
+process.env.JWT_ACCESS_EXPIRES_IN = "15m";
 
 const app = require("../../src/app");
 
@@ -789,4 +800,210 @@ describe("Authentication - Login", () => {
         );
     });
 
+});
+
+describe("Authentication - JWT Access Token", () => {
+
+    test("Should return an access token after successful login", async () => {
+        const user = await createRegisteredUser();
+
+        const response = await loginUser({
+            email: user.email,
+            password: user.password
+        });
+
+        assert.equal(response.statusCode, 200);
+        assert.equal(response.body.success, true);
+        assert.equal(typeof response.body.accessToken, "string");
+        assert.equal(response.body.accessToken.split(".").length, 3);
+    });
+
+    test("Should return a valid signed access token", async () => {
+        const user = await createRegisteredUser();
+
+        const response = await loginUser({
+            email: user.email,
+            password: user.password
+        });
+
+        assert.equal(response.statusCode, 200);
+
+        const payload = verifyAccessToken(
+            response.body.accessToken
+        );
+
+        assert.equal(payload.sub, response.body.data._id);
+        assert.equal(payload.role, "CLIENT");
+    });
+
+    test("Should include the real MongoDB user ID in the token", async () => {
+        const user = await createRegisteredUser();
+
+        const response = await loginUser({
+            email: user.email,
+            password: user.password
+        });
+
+        assert.equal(response.statusCode, 200);
+
+        const storedUser = await db.collection("users").findOne({
+            email: user.email
+        });
+
+        assert.ok(storedUser);
+
+        const payload = verifyAccessToken(
+            response.body.accessToken
+        );
+
+        assert.equal(
+            payload.sub,
+            storedUser._id.toHexString()
+        );
+    });
+
+    test("Should return a token valid for 15 minutes", async () => {
+        const user = await createRegisteredUser();
+
+        const response = await loginUser({
+            email: user.email,
+            password: user.password
+        });
+
+        assert.equal(response.statusCode, 200);
+
+        const payload = verifyAccessToken(
+            response.body.accessToken
+        );
+
+        assert.ok(Number.isInteger(payload.iat));
+        assert.ok(Number.isInteger(payload.exp));
+        assert.equal(payload.exp - payload.iat, 900);
+    });
+
+    test("Should generate a token using HS256", async () => {
+        const user = await createRegisteredUser();
+
+        const response = await loginUser({
+            email: user.email,
+            password: user.password
+        });
+
+        assert.equal(response.statusCode, 200);
+
+        const decoded = jwt.decode(
+            response.body.accessToken,
+            { complete: true }
+        );
+
+        assert.equal(decoded.header.alg, "HS256");
+        assert.equal(decoded.header.typ, "JWT");
+    });
+
+    test("Should include the correct PROVIDER role in the token", async () => {
+        const user = await createRegisteredUser({
+            role: "PROVIDER"
+        });
+
+        const response = await loginUser({
+            email: user.email,
+            password: user.password
+        });
+
+        assert.equal(response.statusCode, 200);
+
+        const payload = verifyAccessToken(
+            response.body.accessToken
+        );
+
+        assert.equal(payload.role, "PROVIDER");
+        assert.equal(payload.role, response.body.data.role);
+    });
+
+    test("Should prevent role manipulation in the access token", async () => {
+        const user = await createRegisteredUser({
+            role: "CLIENT"
+        });
+
+        const response = await loginUser({
+            email: user.email,
+            password: user.password,
+            role: "ADMIN"
+        });
+
+        assert.equal(response.statusCode, 200);
+
+        const payload = verifyAccessToken(
+            response.body.accessToken
+        );
+
+        assert.equal(payload.role, "CLIENT");
+        assert.equal(response.body.data.role, "CLIENT");
+    });
+
+    test("Should not include sensitive information in the token", async () => {
+        const user = await createRegisteredUser();
+
+        const response = await loginUser({
+            email: user.email,
+            password: user.password
+        });
+
+        assert.equal(response.statusCode, 200);
+
+        const payload = verifyAccessToken(
+            response.body.accessToken
+        );
+
+        assert.deepEqual(
+            Object.keys(payload).sort(),
+            ["exp", "iat", "role", "sub"]
+        );
+    });
+
+    test("Should not issue an access token for invalid credentials", async () => {
+        const user = await createRegisteredUser();
+
+        const response = await loginUser({
+            email: user.email,
+            password: "WrongPassword123!"
+        });
+
+        assertAuthenticationError(response);
+
+        assert.equal(
+            Object.hasOwn(response.body, "accessToken"),
+            false
+        );
+    });
+
+    test("Should not issue an access token for an inactive account", async () => {
+        const user = await createRegisteredUser();
+
+        assertSafeTestDatabase();
+
+        const result = await db.collection("users").updateOne(
+            { email: user.email },
+            {
+                $set: {
+                    isActive: false,
+                    updatedAt: new Date()
+                }
+            }
+        );
+
+        assert.equal(result.modifiedCount, 1);
+
+        const response = await loginUser({
+            email: user.email,
+            password: user.password
+        });
+
+        assertAuthenticationError(response);
+
+        assert.equal(
+            Object.hasOwn(response.body, "accessToken"),
+            false
+        );
+    });
 });

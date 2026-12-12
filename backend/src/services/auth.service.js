@@ -1,4 +1,5 @@
 const { getDB } = require("../config/database");
+const { generateAccessToken } = require("./token.service");
 
 const {
     hashPassword,
@@ -115,14 +116,19 @@ async function login(data) {
         throw error;
     }
 
+    const accessToken = generateAccessToken(user);
+
     return {
-        _id: user._id,
-        email: user.email,
-        role: user.role,
-        profile: user.profile,
-        isActive: user.isActive,
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt
+        user: {
+            _id: user._id,
+            email: user.email,
+            role: user.role,
+            profile: user.profile,
+            isActive: user.isActive,
+            createdAt: user.createdAt,
+            updatedAt: user.updatedAt
+        },
+        accessToken
     };
 }
 
