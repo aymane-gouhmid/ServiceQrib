@@ -69,9 +69,11 @@ function createTestUser(overrides = {}) {
     const user = {
         email,
         password: TEST_PASSWORD,
-        firstName: "Test",
-        lastName: "User",
-        phone: "+212600000000",
+        profile: {
+            firstName: "Test",
+            lastName: "User",
+            phone: "+212600000000"
+        },
         role: "CLIENT",
         ...overrides
     };
@@ -111,27 +113,37 @@ function assertAuthenticationError(response) {
     assert.equal(response.statusCode, 401);
 
     assert.deepEqual(response.body, {
-        success: false,
-        message: "Invalid credentials"
+        error: {
+            code: "INVALID_CREDENTIALS",
+            message: "Invalid credentials"
+        }
     });
 }
 
-function assertValidationError(response, message) {
+function assertValidationError(response, message, field) {
     assert.equal(response.statusCode, 400);
 
-    assert.equal(response.body.success, false);
+    assert.ok(response.body.error);
 
     assert.equal(
-        response.body.message,
+        response.body.error.code,
+        "VALIDATION_ERROR"
+    );
+
+    assert.equal(
+        response.body.error.message,
         "Validation failed"
     );
 
     assert.ok(
-        Array.isArray(response.body.details)
+        Array.isArray(response.body.error.details)
     );
 
     assert.ok(
-        response.body.details.includes(message)
+        response.body.error.details.some(detail =>
+            detail.message === message &&
+            (field === undefined || detail.field === field)
+        )
     );
 }
 
@@ -199,20 +211,14 @@ describe("Authentication - Register", () => {
         const response = await registerUser(user);
 
         assert.equal(response.statusCode, 201);
-        assert.equal(response.body.success, true);
 
         assert.equal(
-            response.body.message,
-            "User registered successfully"
-        );
-
-        assert.equal(
-            response.body.data.email,
+            response.body.data.user.email,
             user.email
         );
 
         assert.equal(
-            response.body.data.role,
+            response.body.data.user.role,
             "CLIENT"
         );
     });
@@ -225,10 +231,9 @@ describe("Authentication - Register", () => {
         const response = await registerUser(user);
 
         assert.equal(response.statusCode, 201);
-        assert.equal(response.body.success, true);
 
         assert.equal(
-            response.body.data.role,
+            response.body.data.user.role,
             "PROVIDER"
         );
     });
@@ -248,7 +253,7 @@ describe("Authentication - Register", () => {
 
         assert.equal(
             storedUser._id.toHexString(),
-            response.body.data._id
+            response.body.data.user._id
         );
 
         assert.equal(storedUser.email, user.email);
@@ -256,9 +261,9 @@ describe("Authentication - Register", () => {
         assert.equal(storedUser.isActive, true);
 
         assert.deepEqual(storedUser.profile, {
-            firstName: user.firstName,
-            lastName: user.lastName,
-            phone: user.phone
+            firstName: user.profile.firstName,
+            lastName: user.profile.lastName,
+            phone: user.profile.phone
         });
 
         assert.ok(storedUser.createdAt instanceof Date);
@@ -308,12 +313,12 @@ describe("Authentication - Register", () => {
         assert.equal(response.statusCode, 201);
 
         assert.equal(
-            Object.hasOwn(response.body.data, "passwordHash"),
+            Object.hasOwn(response.body.data.user, "passwordHash"),
             false
         );
 
         assert.equal(
-            Object.hasOwn(response.body.data, "password"),
+            Object.hasOwn(response.body.data.user, "password"),
             false
         );
 
@@ -338,7 +343,7 @@ describe("Authentication - Register", () => {
         assert.equal(response.statusCode, 201);
 
         assert.equal(
-            response.body.data.email,
+            response.body.data.user.email,
             expectedEmail
         );
 
@@ -362,12 +367,12 @@ describe("Authentication - Register", () => {
         });
 
         assert.equal(secondResponse.statusCode, 409);
-        assert.equal(secondResponse.body.success, false);
-
-        assert.equal(
-            secondResponse.body.message,
-            "Email already registered"
-        );
+        assert.deepEqual(secondResponse.body, {
+            error: {
+                code: "EMAIL_ALREADY_EXISTS",
+                message: "Email already registered"
+            }
+        });
 
         const count = await db
             .collection("users")
@@ -405,16 +410,23 @@ describe("Authentication - Register", () => {
     test("Should reject missing required fields", async () => {
         const response = await registerUser({});
 
-        assert.equal(response.statusCode, 400);
-        assert.equal(response.body.success, false);
-
-        assert.deepEqual(response.body.details, [
+        assertValidationError(
+            response,
             "Invalid email address",
+            "email"
+        );
+
+        assertValidationError(
+            response,
             "Password must contain between 8 and 128 characters",
-            "Invalid first name",
-            "Invalid last name",
-            "Invalid role"
-        ]);
+            "password"
+        );
+
+        assertValidationError(
+            response,
+            "Invalid profile",
+            "profile"
+        );
     });
 
     test("Should reject public registration with ADMIN role", async () => {
@@ -438,14 +450,19 @@ describe("Authentication - Register", () => {
 
     test("Should reject an invalid phone number", async () => {
         const user = createTestUser({
-            phone: "invalid-phone"
+            profile: {
+                firstName: "Test",
+                lastName: "User",
+                phone: "invalid-phone"
+            }
         });
 
         const response = await registerUser(user);
 
         assertValidationError(
             response,
-            "Invalid phone number"
+            "Invalid phone number",
+            "profile.phone"
         );
     });
 
@@ -459,7 +476,7 @@ describe("Authentication - Register", () => {
         assert.equal(response.statusCode, 201);
 
         assert.equal(
-            response.body.data.isActive,
+            response.body.data.user.isActive,
             true
         );
 
@@ -491,6 +508,82 @@ describe("Authentication - Register", () => {
 
         assert.equal(count, 1);
     });
+
+    test("Should default the role to CLIENT when omitted", async () => {
+        const user = createTestUser();
+        delete user.role;
+
+        const response = await registerUser(user);
+
+        assert.equal(response.statusCode, 201);
+        assert.equal(response.body.data.user.role, "CLIENT");
+    });
+
+    test("Should accept a profile without a phone number", async () => {
+        const user = createTestUser({
+            profile: {
+                firstName: "Test",
+                lastName: "User"
+            }
+        });
+
+        const response = await registerUser(user);
+
+        assert.equal(response.statusCode, 201);
+        assert.deepEqual(response.body.data.user.profile, {
+            firstName: "Test",
+            lastName: "User"
+        });
+    });
+
+    test("Should reject an invalid profile first name", async () => {
+        const user = createTestUser({
+            profile: {
+                firstName: "T",
+                lastName: "User"
+            }
+        });
+
+        const response = await registerUser(user);
+
+        assertValidationError(
+            response,
+            "Invalid first name",
+            "profile.firstName"
+        );
+    });
+
+    test("Should reject an invalid profile last name", async () => {
+        const user = createTestUser({
+            profile: {
+                firstName: "Test",
+                lastName: "U"
+            }
+        });
+
+        const response = await registerUser(user);
+
+        assertValidationError(
+            response,
+            "Invalid last name",
+            "profile.lastName"
+        );
+    });
+
+    test("Should return a JSON error for malformed JSON", async () => {
+        const response = await request(app)
+            .post(REGISTER_URL)
+            .set("Content-Type", "application/json")
+            .send("{invalid-json");
+
+        assert.equal(response.statusCode, 400);
+        assert.deepEqual(response.body, {
+            error: {
+                code: "INVALID_JSON",
+                message: "Invalid JSON request body"
+            }
+        });
+    });
 });
 
 
@@ -505,11 +598,9 @@ describe("Authentication - Login", () => {
         });
 
         assert.equal(response.statusCode, 200);
-        assert.equal(response.body.success, true);
-        assert.equal(response.body.message, "Login successful");
-        assert.equal(response.body.data.email, user.email);
-        assert.equal(response.body.data.role, "CLIENT");
-        assert.equal(response.body.data.isActive, true);
+        assert.equal(response.body.data.user.email, user.email);
+        assert.equal(response.body.data.user.role, "CLIENT");
+        assert.equal(response.body.data.user.isActive, true);
     });
 
     test("Should login a PROVIDER successfully", async () => {
@@ -523,8 +614,7 @@ describe("Authentication - Login", () => {
         });
 
         assert.equal(response.statusCode, 200);
-        assert.equal(response.body.success, true);
-        assert.equal(response.body.data.role, "PROVIDER");
+        assert.equal(response.body.data.user.role, "PROVIDER");
     });
 
     test("Should login an ADMIN successfully", async () => {
@@ -551,9 +641,9 @@ describe("Authentication - Login", () => {
             passwordHash,
             role: "ADMIN",
             profile: {
-                firstName: user.firstName,
-                lastName: user.lastName,
-                phone: user.phone
+                firstName: user.profile.firstName,
+                lastName: user.profile.lastName,
+                phone: user.profile.phone
             },
             isActive: true,
             createdAt: now,
@@ -566,8 +656,7 @@ describe("Authentication - Login", () => {
         });
 
         assert.equal(response.statusCode, 200);
-        assert.equal(response.body.success, true);
-        assert.equal(response.body.data.role, "ADMIN");
+        assert.equal(response.body.data.user.role, "ADMIN");
     });
 
     test("Should normalize the email address during login", async () => {
@@ -581,7 +670,7 @@ describe("Authentication - Login", () => {
         assert.equal(response.statusCode, 200);
 
         assert.equal(
-            response.body.data.email,
+            response.body.data.user.email,
             user.email
         );
     });
@@ -597,12 +686,12 @@ describe("Authentication - Login", () => {
         assert.equal(response.statusCode, 200);
 
         assert.equal(
-            Object.hasOwn(response.body.data, "passwordHash"),
+            Object.hasOwn(response.body.data.user, "passwordHash"),
             false
         );
 
         assert.equal(
-            Object.hasOwn(response.body.data, "password"),
+            Object.hasOwn(response.body.data.user, "password"),
             false
         );
 
@@ -686,14 +775,17 @@ describe("Authentication - Login", () => {
     test("Should reject missing login fields", async () => {
         const response = await loginUser({});
 
-        assert.equal(response.statusCode, 400);
-        assert.equal(response.body.success, false);
-        assert.equal(response.body.message, "Validation failed");
-
-        assert.deepEqual(response.body.details, [
+        assertValidationError(
+            response,
             "Invalid email address",
-            "Invalid password"
-        ]);
+            "email"
+        );
+
+        assertValidationError(
+            response,
+            "Invalid password",
+            "password"
+        );
     });
 
     test("Should reject NoSQL injection attempts", async () => {
@@ -725,7 +817,7 @@ describe("Authentication - Login", () => {
         assert.equal(response.statusCode, 200);
 
         assert.equal(
-            response.body.data.role,
+            response.body.data.user.role,
             "CLIENT"
         );
 
@@ -813,9 +905,8 @@ describe("Authentication - JWT Access Token", () => {
         });
 
         assert.equal(response.statusCode, 200);
-        assert.equal(response.body.success, true);
-        assert.equal(typeof response.body.accessToken, "string");
-        assert.equal(response.body.accessToken.split(".").length, 3);
+        assert.equal(typeof response.body.data.accessToken, "string");
+        assert.equal(response.body.data.accessToken.split(".").length, 3);
     });
 
     test("Should return a valid signed access token", async () => {
@@ -829,10 +920,10 @@ describe("Authentication - JWT Access Token", () => {
         assert.equal(response.statusCode, 200);
 
         const payload = verifyAccessToken(
-            response.body.accessToken
+            response.body.data.accessToken
         );
 
-        assert.equal(payload.sub, response.body.data._id);
+        assert.equal(payload.sub, response.body.data.user._id);
         assert.equal(payload.role, "CLIENT");
     });
 
@@ -853,7 +944,7 @@ describe("Authentication - JWT Access Token", () => {
         assert.ok(storedUser);
 
         const payload = verifyAccessToken(
-            response.body.accessToken
+            response.body.data.accessToken
         );
 
         assert.equal(
@@ -873,7 +964,7 @@ describe("Authentication - JWT Access Token", () => {
         assert.equal(response.statusCode, 200);
 
         const payload = verifyAccessToken(
-            response.body.accessToken
+            response.body.data.accessToken
         );
 
         assert.ok(Number.isInteger(payload.iat));
@@ -892,7 +983,7 @@ describe("Authentication - JWT Access Token", () => {
         assert.equal(response.statusCode, 200);
 
         const decoded = jwt.decode(
-            response.body.accessToken,
+            response.body.data.accessToken,
             { complete: true }
         );
 
@@ -913,11 +1004,11 @@ describe("Authentication - JWT Access Token", () => {
         assert.equal(response.statusCode, 200);
 
         const payload = verifyAccessToken(
-            response.body.accessToken
+            response.body.data.accessToken
         );
 
         assert.equal(payload.role, "PROVIDER");
-        assert.equal(payload.role, response.body.data.role);
+        assert.equal(payload.role, response.body.data.user.role);
     });
 
     test("Should prevent role manipulation in the access token", async () => {
@@ -934,11 +1025,11 @@ describe("Authentication - JWT Access Token", () => {
         assert.equal(response.statusCode, 200);
 
         const payload = verifyAccessToken(
-            response.body.accessToken
+            response.body.data.accessToken
         );
 
         assert.equal(payload.role, "CLIENT");
-        assert.equal(response.body.data.role, "CLIENT");
+        assert.equal(response.body.data.user.role, "CLIENT");
     });
 
     test("Should not include sensitive information in the token", async () => {
@@ -952,7 +1043,7 @@ describe("Authentication - JWT Access Token", () => {
         assert.equal(response.statusCode, 200);
 
         const payload = verifyAccessToken(
-            response.body.accessToken
+            response.body.data.accessToken
         );
 
         assert.deepEqual(
@@ -972,7 +1063,7 @@ describe("Authentication - JWT Access Token", () => {
         assertAuthenticationError(response);
 
         assert.equal(
-            Object.hasOwn(response.body, "accessToken"),
+            Object.hasOwn(response.body.data || {}, "accessToken"),
             false
         );
     });
@@ -1002,7 +1093,7 @@ describe("Authentication - JWT Access Token", () => {
         assertAuthenticationError(response);
 
         assert.equal(
-            Object.hasOwn(response.body, "accessToken"),
+            Object.hasOwn(response.body.data || {}, "accessToken"),
             false
         );
     });

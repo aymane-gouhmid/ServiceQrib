@@ -1,11 +1,17 @@
+
 function validateRegister(data) {
     const errors = [];
 
     if (!data || typeof data !== "object" || Array.isArray(data)) {
-        return ["Invalid request body"];
+        return [
+            {
+                field: "body",
+                message: "Invalid request body"
+            }
+        ];
     }
 
-    const { email, password, firstName, lastName, phone, role } = data;
+    const { email, password, profile, role } = data;
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const phoneRegex = /^\+?[0-9]{9,15}$/;
@@ -15,7 +21,10 @@ function validateRegister(data) {
         email.trim().length > 254 ||
         !emailRegex.test(email.trim())
     ) {
-        errors.push("Invalid email address");
+        errors.push({
+            field: "email",
+            message: "Invalid email address"
+        });
     }
 
     if (
@@ -23,34 +32,65 @@ function validateRegister(data) {
         password.length < 8 ||
         password.length > 128
     ) {
-        errors.push("Password must contain between 8 and 128 characters");
+        errors.push({
+            field: "password",
+            message: "Password must contain between 8 and 128 characters"
+        });
     }
 
     if (
-        typeof firstName !== "string" ||
-        firstName.trim().length < 2 ||
-        firstName.trim().length > 50
+        !profile ||
+        typeof profile !== "object" ||
+        Array.isArray(profile)
     ) {
-        errors.push("Invalid first name");
+        errors.push({
+            field: "profile",
+            message: "Invalid profile"
+        });
+    } else {
+        const { firstName, lastName, phone } = profile;
+
+        if (
+            typeof firstName !== "string" ||
+            firstName.trim().length < 2 ||
+            firstName.trim().length > 50
+        ) {
+            errors.push({
+                field: "profile.firstName",
+                message: "Invalid first name"
+            });
+        }
+
+        if (
+            typeof lastName !== "string" ||
+            lastName.trim().length < 2 ||
+            lastName.trim().length > 50
+        ) {
+            errors.push({
+                field: "profile.lastName",
+                message: "Invalid last name"
+            });
+        }
+
+        if (
+            phone !== undefined &&
+            (typeof phone !== "string" || !phoneRegex.test(phone.trim()))
+        ) {
+            errors.push({
+                field: "profile.phone",
+                message: "Invalid phone number"
+            });
+        }
     }
 
     if (
-        typeof lastName !== "string" ||
-        lastName.trim().length < 2 ||
-        lastName.trim().length > 50
+        role !== undefined &&
+        !["CLIENT", "PROVIDER"].includes(role)
     ) {
-        errors.push("Invalid last name");
-    }
-
-    if (
-        phone !== undefined &&
-        (typeof phone !== "string" || !phoneRegex.test(phone.trim()))
-    ) {
-        errors.push("Invalid phone number");
-    }
-
-    if (!["CLIENT", "PROVIDER"].includes(role)) {
-        errors.push("Invalid role");
+        errors.push({
+            field: "role",
+            message: "Invalid role"
+        });
     }
 
     return errors;
@@ -60,7 +100,12 @@ function validateLogin(data) {
     const errors = [];
 
     if (!data || typeof data !== "object" || Array.isArray(data)) {
-        return ["Invalid request body"];
+        return [
+            {
+                field: "body",
+                message: "Invalid request body"
+            }
+        ];
     }
 
     const { email, password } = data;
@@ -72,7 +117,10 @@ function validateLogin(data) {
         email.trim().length > 254 ||
         !emailRegex.test(email.trim())
     ) {
-        errors.push("Invalid email address");
+        errors.push({
+            field: "email",
+            message: "Invalid email address"
+        });
     }
 
     if (
@@ -80,7 +128,10 @@ function validateLogin(data) {
         password.length === 0 ||
         password.length > 128
     ) {
-        errors.push("Invalid password");
+        errors.push({
+            field: "password",
+            message: "Invalid password"
+        });
     }
 
     return errors;
