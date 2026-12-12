@@ -2,6 +2,9 @@ require("dotenv").config();
 
 const app = require("./app");
 const { connectDB, closeDB } = require("./config/database");
+const {
+    validateSecurityConfig
+} = require("./config/security.config");
 
 const PORT = process.env.PORT || 5000;
 
@@ -11,6 +14,7 @@ let isShuttingDown = false;
 // Server startup
 async function startServer() {
     try {
+        validateSecurityConfig();
         await connectDB();
 
         server = app.listen(PORT, () => {

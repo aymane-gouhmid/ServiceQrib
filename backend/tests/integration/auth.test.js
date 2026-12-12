@@ -192,6 +192,23 @@ after(async () => {
         if (db && testEmails.size > 0) {
             assertSafeTestDatabase();
 
+            const users = await db.collection("users")
+                .find({
+                    email: {
+                        $in: [...testEmails]
+                    }
+                })
+                .project({ _id: 1 })
+                .toArray();
+
+            if (users.length > 0) {
+                await db.collection("refresh_tokens").deleteMany({
+                    userId: {
+                        $in: users.map(user => user._id)
+                    }
+                });
+            }
+
             await db.collection("users").deleteMany({
                 email: {
                     $in: [...testEmails]

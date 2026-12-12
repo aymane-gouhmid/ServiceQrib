@@ -1,6 +1,12 @@
 
 const { getDB } = require("../config/database");
 const { generateAccessToken } = require("./token.service");
+const {
+    createRefreshSession,
+    revokeRefreshToken,
+    rotateRefreshToken
+} = require("./refresh-token.service");
+const { toPublicUser } = require("../utils/public-user");
 
 const {
     hashPassword,
@@ -75,14 +81,14 @@ async function register(data) {
         throw error;
     }
 
-    return {
+    const storedUser = {
         _id: result.insertedId,
-        email: user.email,
-        role: user.role,
-        profile: user.profile,
-        isActive: user.isActive,
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt
+        ...user
+    };
+
+    return {
+        user: toPublicUser(storedUser),
+        refreshToken: await createRefreshSession(result.insertedId)
     };
 }
 
@@ -127,22 +133,32 @@ async function login(data) {
     }
 
     const accessToken = generateAccessToken(user);
+    const refreshToken = await createRefreshSession(user._id);
 
     return {
-        user: {
-            _id: user._id,
-            email: user.email,
-            role: user.role,
-            profile: user.profile,
-            isActive: user.isActive,
-            createdAt: user.createdAt,
-            updatedAt: user.updatedAt
-        },
-        accessToken
+        user: toPublicUser(user),
+        accessToken,
+        refreshToken
     };
+}
+
+async function refresh(refreshToken) {
+    const result = await rotateRefreshToken(refreshToken);
+
+    return {
+        user: toPublicUser(result.user),
+        accessToken: generateAccessToken(result.user),
+        refreshToken: result.refreshToken
+    };
+}
+
+async function logout(refreshToken) {
+    await revokeRefreshToken(refreshToken);
 }
 
 module.exports = {
     register,
-    login
+    login,
+    refresh,
+    logout
 };

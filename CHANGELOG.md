@@ -6,6 +6,32 @@ Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-12
+
+**Authentication & Authorization — Sprint 02, Feature 03**
+
+### Added
+
+- Inscription, connexion et réponses API structurées avec validation détaillée.
+- JWT d'accès HS256 de 15 minutes et middleware d'authentification.
+- Sessions de renouvellement opaques, hachées en SHA-256 et stockées dans `refresh_tokens`.
+- Rotation transactionnelle, détection de réutilisation et révocation de famille.
+- Endpoints `/api/auth/refresh`, `/api/auth/logout` et `/api/users/me`.
+- Cookies HttpOnly, Secure en production, protection CSRF et limitation de débit.
+- Middleware RBAC pour `CLIENT`, `PROVIDER` et `ADMIN`.
+- Tests unitaires et d'intégration couvrant les sessions, la concurrence et les erreurs de sécurité.
+
+### Security
+
+- Rejet déterministe des comptes fictifs `!SEED_ACCOUNT_DISABLED!` sans appel à Argon2.
+- Aucun secret, mot de passe ou jeton brut n'est journalisé ou retourné dans un corps JSON.
+- Vérification de l'état et du rôle du compte à chaque accès JWT.
+
+### Documentation
+
+- Ajout du guide [Authentification et autorisation](docs/development/authentication.md).
+- Mise à jour du README, du modèle de données, des index et de la documentation de tests.
+
 ## [0.3.0] - 2026-12-12
 
 **Database Initialization — Sprint 02, Feature 02**
@@ -265,7 +291,8 @@ Les fonctionnalités géospatiales ont également été vérifiées avec MongoDB
 - Implémentation de la route principale.
 - Initialisation du dépôt Git et GitHub.
 
-[Unreleased]: https://github.com/aymane-gouhmid/ServiceQrib/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/aymane-gouhmid/ServiceQrib/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/aymane-gouhmid/ServiceQrib/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/aymane-gouhmid/ServiceQrib/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/aymane-gouhmid/ServiceQrib/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/aymane-gouhmid/ServiceQrib/tree/v0.1.0

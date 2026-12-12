@@ -4,9 +4,9 @@
 
 ServiceQrib utilise MongoDB comme système de gestion de base de données NoSQL orienté documents.
 
-La base de données constitue le socle du fonctionnement de l'application. Elle permet de stocker les utilisateurs, les professions, les profils des prestataires, les avis et les informations nécessaires à la future gestion des jetons d'authentification.
+La base de données constitue le socle du fonctionnement de l'application. Elle stocke les utilisateurs, les professions, les profils des prestataires, les avis et les sessions de renouvellement d'authentification.
 
-Cette documentation décrit l'implémentation réalisée dans le cadre du Sprint 02, Feature 02 — Database Initialization, correspondant à la version v0.3.0.
+Cette documentation couvre les Features 02 et 03 du Sprint 02, jusqu'à la version v0.4.0.
 
 ## 2. Choix de MongoDB
 
@@ -49,10 +49,10 @@ La base de données repose sur cinq collections principales.
 | `professions` | Catalogue des métiers | 10 |
 | `providers` | Profils et positions des prestataires | 80 |
 | `reviews` | Avis et évaluations des prestataires | 234 |
-| `refresh_tokens` | Stockage prévu des jetons de renouvellement | 0 |
+| `refresh_tokens` | Sessions de renouvellement hachées | 0 |
 | **Total** | | **425** |
 
-La collection `refresh_tokens` est préparée pour la future fonctionnalité d'authentification. Elle ne contient actuellement aucune donnée issue du script de peuplement.
+La collection `refresh_tokens` est vide après le peuplement, puis utilisée par l'authentification pour stocker uniquement les empreintes SHA-256 des Refresh Tokens.
 
 ### 4.1. Relations entre les collections
 
@@ -189,7 +189,7 @@ Les principales mesures mises en place sont :
 - Utilisation d'une valeur sentinelle pour les mots de passe des comptes fictifs.
 - Exclusion du fichier `.env` du dépôt Git.
 
-L'authentification applicative et la gestion effective des jetons ne sont pas encore implémentées.
+L'authentification applicative utilise désormais Argon2id, JWT, Refresh Tokens opaques, cookies et CSRF. Voir [Authentification et autorisation](../development/authentication.md).
 
 La configuration locale de MongoDB n'est pas destinée à la production. Une configuration sécurisée des accès, des permissions et du réseau sera nécessaire avant tout déploiement réel.
 
@@ -203,6 +203,7 @@ Les scripts d'initialisation et de peuplement ne constituent pas une migration t
 | [Index MongoDB](indexes.md) | Définition et justification des index |
 | [Données fictives](seed-data.md) | Génération, distribution et cohérence des données |
 | [Requêtes géospatiales](geospatial-queries.md) | GeoJSON, recherches par rayon et filtrage multicritère |
+| [Authentification et autorisation](../development/authentication.md) | Sessions, cookies, CSRF, JWT et RBAC |
 
 Pour revenir à la présentation générale du projet, consulter le [README principal](../../README.md).
 
@@ -210,9 +211,9 @@ Pour revenir à la présentation générale du projet, consulter le [README prin
 
 **Projet :** ServiceQrib
 
-**Sprint :** Sprint 02 — Feature 02
+**Sprint :** Sprint 02 — Features 02 et 03
 
-**Version de référence :** v0.3.0 — Database Initialization
+**Version de référence :** v0.4.0 — Authentication & Authorization
 
 **Auteur :** Aymane GOUHMID
 

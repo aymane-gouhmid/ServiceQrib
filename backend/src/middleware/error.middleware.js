@@ -42,6 +42,30 @@ const APPLICATION_ERRORS = {
     EMAIL_ALREADY_EXISTS: {
         statusCode: 409,
         message: "Email already registered"
+    },
+    AUTHENTICATION_REQUIRED: {
+        statusCode: 401,
+        message: "Authentication required"
+    },
+    INVALID_ACCESS_TOKEN: {
+        statusCode: 401,
+        message: "Invalid or expired access token"
+    },
+    INVALID_REFRESH_TOKEN: {
+        statusCode: 401,
+        message: "Invalid refresh token"
+    },
+    REFRESH_TOKEN_REUSED: {
+        statusCode: 401,
+        message: "Refresh token reuse detected"
+    },
+    INSUFFICIENT_PERMISSIONS: {
+        statusCode: 403,
+        message: "Insufficient permissions"
+    },
+    CSRF_VALIDATION_FAILED: {
+        statusCode: 403,
+        message: "CSRF validation failed"
     }
 };
 

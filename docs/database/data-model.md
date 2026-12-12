@@ -119,9 +119,9 @@ Les identifiants et les dates utilisés dans les exemples de cette documentation
 
 Les comptes fictifs utilisent une valeur sentinelle à la place d'une véritable empreinte de mot de passe.
 
-Cette valeur devra être explicitement rejetée par le futur mécanisme d'authentification.
+Cette valeur est explicitement rejetée par le mécanisme d'authentification.
 
-Le stockage du champ `passwordHash` ne signifie pas que l'authentification est déjà implémentée.
+Les mots de passe des comptes créés par l'API sont hachés avec Argon2id.
 
 Fichier source : [user.schema.js](../../backend/src/models/user.schema.js).
 
@@ -482,7 +482,7 @@ Fichier source : [review.schema.js](../../backend/src/models/review.schema.js).
 
 ### 8.1. Responsabilité
 
-La collection `refresh_tokens` prépare le stockage des jetons de renouvellement utilisés par le futur système d'authentification.
+La collection `refresh_tokens` stocke les sessions de renouvellement utilisées par le système d'authentification.
 
 Elle est créée pendant l'initialisation de la base, mais reste vide après le peuplement initial.
 
@@ -497,6 +497,7 @@ Elle est créée pendant l'initialisation de la base, mais reste vide après le 
 | `replacedByTokenId` | objectId ou null | Oui | Référence vers le jeton de remplacement |
 | `expiresAt` | date | Oui | Date d'expiration |
 | `revokedAt` | date ou null | Oui | Date de révocation |
+| `createdAt` | date | Oui | Date de création |
 
 ### 8.3. Contraintes de validation
 
@@ -520,25 +521,21 @@ Un index classique est défini sur `familyId`.
   familyId: ObjectId("650000000000000000000007"),
   replacedByTokenId: null,
   expiresAt: ISODate("2027-01-12T00:00:00Z"),
-  revokedAt: null
+  revokedAt: null,
+  createdAt: ISODate("2026-12-12T00:00:00Z")
 }
 ```
 
 Cet exemple représente uniquement la structure d'un document. Il ne contient pas de véritable jeton d'authentification.
 
-### 8.5. Fonctionnalités prévues
+### 8.5. Fonctionnalités implémentées
 
-Le modèle prépare les fonctionnalités suivantes :
+- Stockage exclusif des empreintes SHA-256 des jetons opaques.
+- Rotation des Refresh Tokens dans une transaction MongoDB.
+- Révocation du jeton courant à la déconnexion.
+- Révocation de famille à la détection d'une réutilisation.
 
-- Stockage des empreintes des jetons.
-- Rotation des refresh tokens.
-- Révocation des jetons.
-- Gestion des familles de jetons.
-- Détection de réutilisation des jetons remplacés.
-
-Ces mécanismes ne sont pas encore implémentés dans la version actuelle.
-
-Aucun index TTL n'est actuellement défini sur `expiresAt`. La stratégie de conservation et de suppression des jetons expirés sera déterminée lors du développement de l'authentification.
+Aucun index TTL n'est défini sur `expiresAt`. Les documents sont conservés afin de détecter les rejouements ; une durée de rétention explicite devra précéder toute purge.
 
 Fichier source : [refresh-token.schema.js](../../backend/src/models/refresh-token.schema.js).
 
@@ -652,7 +649,6 @@ Des champs supplémentaires peuvent donc être acceptés lorsqu'ils ne violent p
 La validation MongoDB ne remplace pas :
 
 - La validation des requêtes HTTP.
-- L'authentification et l'autorisation.
 - La vérification des références entre collections.
 - La normalisation des données.
 - Les contrôles de cohérence métier.
@@ -730,41 +726,54 @@ Les violations des contraintes d'unicité sont notamment identifiées par le cod
 
 La suite complète comprend 41 tests d'intégration MongoDB, tous réussis lors de la dernière validation locale de cette fonctionnalité.
 
-## 13. Limites et évolutions prévues
+## 13. Sessions de renouvellement — Feature 03
+
+La collection `refresh_tokens` contient les sessions de renouvellement. Les jetons bruts ne sont jamais stockés : `tokenHash` contient exclusivement leur empreinte SHA-256.
+
+| Champ | Type BSON | Obligatoire | Description |
+|---|---|---|---|
+| `_id` | objectId | Oui | Identifiant du jeton stocké |
+| `userId` | objectId | Oui | Compte propriétaire |
+| `tokenHash` | string | Oui | Empreinte SHA-256 unique du jeton opaque |
+| `familyId` | objectId | Oui | Famille conservée lors de la rotation |
+| `replacedByTokenId` | objectId/null | Oui | Successeur après rotation |
+| `expiresAt` | date | Oui | Expiration applicative |
+| `revokedAt` | date/null | Oui | Date de révocation |
+| `createdAt` | date | Oui | Date de création |
+
+La rotation est exécutée dans une transaction MongoDB. La réutilisation d'un jeton remplacé révoque les jetons actifs de la même famille.
+
+## 14. Limites et évolutions prévues
 
 Les collections, les validateurs et les index constituent la fondation de la future application.
 
 Les fonctionnalités suivantes restent à développer :
 
-- Validation des données au niveau de l'API REST.
-- Authentification et autorisation.
-- Gestion des mots de passe.
-- Rotation et révocation effective des jetons.
 - Gestion des profils prestataires.
 - Gestion du cycle de vie des professions.
 - Modération des avis.
 - Synchronisation des données dénormalisées.
 - Recherche géospatiale exposée par une API REST.
-- Gestion de la cohérence lors des opérations concurrentes.
 - Configuration sécurisée de MongoDB pour la production.
 
 Les règles métier prévues ne doivent pas être considérées comme entièrement implémentées uniquement parce que les collections correspondantes existent.
 
-## 14. Documentation complémentaire
+## 15. Documentation complémentaire
 
 - [Présentation générale de la base MongoDB](README.md)
 - [Documentation des index](indexes.md)
 - [Documentation des données fictives](seed-data.md)
 - [Documentation des requêtes géospatiales](geospatial-queries.md)
 - [README principal du projet](../../README.md)
+- [Authentification et autorisation](../development/authentication.md)
 
 ---
 
 **Projet :** ServiceQrib
 
-**Sprint :** Sprint 02 — Feature 02
+**Sprint :** Sprint 02 — Features 02 et 03
 
-**Version de référence :** v0.3.0 — Database Initialization
+**Version de référence :** v0.4.0 — Authentication & Authorization
 
 **Auteur :** Aymane GOUHMID
 
