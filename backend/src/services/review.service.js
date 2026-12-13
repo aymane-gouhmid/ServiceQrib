@@ -1,6 +1,7 @@
 const { getDB, getClient } = require("../config/database");
 const { createAppError } = require("../utils/errors");
-const { id, invalid, object } = require("../validators/provider.validator");
+const { id, invalid } = require("../validators/provider.validator");
+const validator = require("../validators/review.validator");
 
 function notFound() {
     return createAppError("NOT_FOUND", 404, "Resource not found");
@@ -72,14 +73,18 @@ async function recalculate(providerId, session) {
 
 async function create(providerRawId, clientId, body) {
     const providerId = id(providerRawId);
-    object(body, "body", ["score", "comment"], ["score", "comment"]);
-    if (!Number.isInteger(body.score) || body.score < 1 || body.score > 5) invalid("score");
-    if (typeof body.comment !== "string" || !body.comment.trim() || body.comment.trim().length > 2000) invalid("comment");
+    const fields = validator.review(body);
     const now = new Date();
-    const review = { providerId, clientId, score: body.score, comment: body.comment.trim(), status: "pending", createdAt: now, updatedAt: now };
+    const review = { providerId, clientId, ...fields, status: "pending", createdAt: now, updatedAt: now };
     try {
         await transaction(async session => {
             await lockProvider(providerId, session, true);
+            const client = await getDB().collection("users").findOneAndUpdate(
+                { _id: clientId, role: "CLIENT", isActive: true },
+                { $inc: { reviewRevision: 1 } },
+                { session, projection: { _id: 1 }, returnDocument: "after" }
+            );
+            if (!client) throw createAppError("AUTHENTICATION_REQUIRED", 401, "Authentication required");
             await getDB().collection("reviews").insertOne(review, { session });
         });
     } catch (error) {
@@ -135,19 +140,18 @@ async function listAdmin(query) {
 
 async function moderate(rawId, body) {
     const reviewId = id(rawId);
-    object(body, "body", ["status"], ["status"]);
-    if (!["published", "rejected"].includes(body.status)) invalid("status");
+    const status = validator.moderation(body);
     return transaction(async session => {
         const reviews = getDB().collection("reviews");
         const review = await reviews.findOne({ _id: reviewId }, { session });
         if (!review) throw notFound();
-        if (review.status === body.status) return review;
+        if (review.status === status) return review;
         await lockProvider(review.providerId, session);
         const updated = await reviews.findOneAndUpdate(
-            { _id: reviewId }, { $set: { status: body.status, updatedAt: new Date() } },
+            { _id: reviewId }, { $set: { status, updatedAt: new Date() } },
             { session, returnDocument: "after" }
         );
-        if (review.status === "published" || body.status === "published") await recalculate(review.providerId, session);
+        if (review.status === "published" || status === "published") await recalculate(review.providerId, session);
         return updated;
     });
 }
@@ -167,4 +171,4 @@ async function remove(rawId, clientId) {
     });
 }
 
-module.exports = { create, listPublic, listAdmin, moderate, remove, transaction, lockProvider };
+module.exports = { create, listPublic, listAdmin, moderate, remove, transaction, lockProvider, pagination };

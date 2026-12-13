@@ -96,6 +96,15 @@ test("concurrent moderation maintains exact published rating and public visibili
     assert.ok(responses.every(response => response.statusCode === 200));
     let provider = await db.collection("providers").findOne({ _id: providerId });
     assert.deepEqual(provider.rating, { average: 4.33, count: 3 });
+    const revision = provider.reviewRevision;
+    assert.equal((await request(app).patch(`/api/admin/reviews/${reviews[0]}/moderation`).set("Authorization", auth(4)).send({ status: "published" })).statusCode, 200);
+    provider = await db.collection("providers").findOne({ _id: providerId });
+    assert.equal(provider.reviewRevision, revision);
+    assert.deepEqual(provider.rating, { average: 4.33, count: 3 });
+    const nearby = await request(app).get(`/api/providers/nearby?longitude=0&latitude=0&radius=1000&professionId=${professionId}&minRating=4`);
+    assert.equal(nearby.statusCode, 200);
+    assert.equal(nearby.body.pagination.total, 1);
+    assert.equal(nearby.body.data[0]._id, providerId.toHexString());
     const list = await request(app).get(`/api/providers/${providerId}/reviews?limit=2`);
     assert.equal(list.statusCode, 200);
     assert.equal(list.body.pagination.total, 3);
@@ -129,6 +138,8 @@ test("review deletion enforces ownership and resets rating after final published
     assert.equal((await request(app).delete(`/api/admin/reviews/${reviews[2]}`).set("Authorization", auth(4))).statusCode, 204);
     const provider = await db.collection("providers").findOne({ _id: providerId });
     assert.deepEqual(provider.rating, { average: null, count: 0 });
+    const nearby = await request(app).get(`/api/providers/nearby?longitude=0&latitude=0&radius=1000&professionId=${professionId}&minRating=4`);
+    assert.equal(nearby.body.pagination.total, 0);
 });
 
 test("review visibility follows provider publication and owner account", async () => {

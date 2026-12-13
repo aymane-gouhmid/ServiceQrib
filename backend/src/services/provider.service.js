@@ -1,4 +1,4 @@
-const { getDB } = require("../config/database");
+const { getDB, getClient } = require("../config/database");
 const { createAppError } = require("../utils/errors");
 const validate = require("../validators/provider.validator");
 const { parseProviderFilters, parseNearbyQuery } = require("../validators/search.validator");
@@ -13,32 +13,54 @@ const projection = {
 };
 const statuses = ["available", "busy", "unavailable"];
 
-async function profession(id) {
-    const found = await getDB().collection("professions").findOne({ _id: id, isActive: true });
+async function transaction(callback) {
+    const session = getClient().startSession();
+    try { return await session.withTransaction(() => callback(session)); }
+    finally { await session.endSession(); }
+}
+
+async function lockUser(userId, session) {
+    const user = await getDB().collection("users").findOneAndUpdate(
+        { _id: userId, role: "PROVIDER", isActive: true },
+        { $inc: { providerRevision: 1 } },
+        { session, returnDocument: "after", projection: { _id: 1 } }
+    );
+    if (!user) throw createAppError("NOT_FOUND", 404, "Resource not found");
+}
+
+async function profession(id, session) {
+    const found = await getDB().collection("professions").findOneAndUpdate(
+        { _id: id, isActive: true },
+        { $inc: { providerRevision: 1 } },
+        { session, returnDocument: "after" }
+    );
     if (!found) validate.invalid("professionId", "Profession must exist and be active");
     return { id: found._id, name: found.name };
 }
 
 async function create(userId, body) {
     const fields = validate.profile(body);
-    const now = new Date();
-    const doc = {
-        userId, fullName: fields.fullName, description: fields.description,
-        profession: await profession(fields.professionId),
-        contact: { phone: fields["contact.phone"] }, location: fields.location,
-        rating: { average: null, count: 0 }, availability: { status: "available", updatedAt: now },
-        isPublished: true, createdAt: now, updatedAt: now
-    };
-    if (fields["contact.email"]) doc.contact.email = fields["contact.email"];
-    if (fields.address) doc.address = fields.address;
     try {
-        await getDB().collection("providers").insertOne(doc);
+        return await transaction(async session => {
+            await lockUser(userId, session);
+            const now = new Date();
+            const doc = {
+                userId, fullName: fields.fullName, description: fields.description,
+                profession: await profession(fields.professionId, session),
+                contact: { phone: fields["contact.phone"] }, location: fields.location,
+                rating: { average: null, count: 0 }, availability: { status: "available", updatedAt: now },
+                isPublished: true, createdAt: now, updatedAt: now
+            };
+            if (fields["contact.email"]) doc.contact.email = fields["contact.email"];
+            if (fields.address) doc.address = fields.address;
+            await getDB().collection("providers").insertOne(doc, { session });
+            const { userId: ignored, ...publicDoc } = doc;
+            return publicDoc;
+        });
     } catch (error) {
         if (error.code === 11000) throw createAppError("CONFLICT", 409, "Resource conflict");
         throw error;
     }
-    const { userId: ignored, ...publicDoc } = doc;
-    return publicDoc;
 }
 
 function visibility(match, extraProjection = {}) {
@@ -91,33 +113,37 @@ async function detail(rawId) {
     return item;
 }
 
-async function update(userId, rawId, body, mode) {
+async function update(userId, rawId, body, mode, admin = false) {
     const id = validate.id(rawId);
     let fields;
     if (mode === "profile") {
         fields = validate.profile(body, true);
-        if (fields.professionId) {
-            fields.profession = await profession(fields.professionId);
-            delete fields.professionId;
-        }
     } else if (mode === "publication") {
         validate.object(body, "body", ["isPublished"], ["isPublished"]);
-        if (body.isPublished !== false) validate.invalid("isPublished");
-        fields = { isPublished: false };
+        if (typeof body.isPublished !== "boolean" || (!admin && body.isPublished !== false)) validate.invalid("isPublished");
+        fields = { isPublished: body.isPublished };
     } else {
         validate.object(body, "body", ["status"], ["status"]);
         if (!statuses.includes(body.status)) validate.invalid("status");
         fields = { "availability.status": body.status, "availability.updatedAt": new Date() };
     }
-    fields.updatedAt = new Date();
-    const providers = getDB().collection("providers");
-    const result = await providers.findOneAndUpdate({ _id: id, userId }, { $set: fields }, { returnDocument: "after", projection });
-    if (!result) {
-        const existing = await providers.findOne({ _id: id }, { projection: { _id: 1 } });
-        if (existing) throw createAppError("INSUFFICIENT_PERMISSIONS", 403, "Insufficient permissions");
-        throw createAppError("NOT_FOUND", 404, "Resource not found");
-    }
-    return result;
+    return transaction(async session => {
+        const providers = getDB().collection("providers");
+        const existing = await providers.findOne({ _id: id }, { session });
+        if (!existing) throw createAppError("NOT_FOUND", 404, "Resource not found");
+        if (!admin && !existing.userId.equals(userId)) throw createAppError("INSUFFICIENT_PERMISSIONS", 403, "Insufficient permissions");
+        if (!admin || (mode === "publication" && body.isPublished)) await lockUser(existing.userId, session);
+        if (admin && mode === "publication" && body.isPublished) await profession(existing.profession.id, session);
+        const updates = { ...fields, updatedAt: new Date() };
+        if (updates.professionId) {
+            updates.profession = await profession(updates.professionId, session);
+            delete updates.professionId;
+        }
+        return providers.findOneAndUpdate(
+            { _id: id, ...(admin ? {} : { userId }) },
+            { $set: updates }, { session, returnDocument: "after", projection }
+        );
+    });
 }
 
-module.exports = { create, list, nearby, detail, update };
+module.exports = { create, list, nearby, detail, update, transaction, projection };

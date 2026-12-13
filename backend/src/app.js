@@ -7,6 +7,9 @@ const professionRoutes = require("./routes/profession.routes");
 const providerRoutes = require("./routes/provider.routes");
 const reviewRoutes = require("./routes/review.routes");
 const adminReviewRoutes = require("./routes/admin-review.routes");
+const adminProfessionRoutes = require("./routes/admin-profession.routes");
+const adminProviderRoutes = require("./routes/admin-provider.routes");
+const adminUserRoutes = require("./routes/admin-user.routes");
 const { authenticate } = require("./middleware/auth.middleware");
 const { authorize } = require("./middleware/rbac.middleware");
 const errorHandler = require("./middleware/error.middleware");
@@ -29,6 +32,9 @@ app.use("/api/professions", professionRoutes);
 app.use("/api/providers", providerRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/admin/reviews", authenticate, authorize("ADMIN"), adminReviewRoutes);
+app.use("/api/admin/professions", authenticate, authorize("ADMIN"), adminProfessionRoutes);
+app.use("/api/admin/providers", authenticate, authorize("ADMIN"), adminProviderRoutes);
+app.use("/api/admin/users", authenticate, authorize("ADMIN"), adminUserRoutes);
 
 app.get("/", (req, res) => {
     res.status(200).json({
