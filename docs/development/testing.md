@@ -1560,7 +1560,7 @@ Les résultats du workflow GitHub Actions doivent également être vérifiés.
 
 ## 28. Feature 03 — Authentification et autorisation
 
-La Feature 03 ajoute `tests/unit/security.test.js` et `tests/integration/auth-security.test.js`. La commande `npm run test:auth` les exécute séquentiellement avec les tests Register, Login et JWT afin d'éviter toute concurrence entre les initialisations de la base de tests.
+La Feature 03 ajoute `tests/unit/security.test.js` et `tests/integration/auth-security.test.js`. `npm run test:unit` exécute les tests unitaires ; `npm run test:auth` exécute séquentiellement les suites d'intégration d'authentification afin d'éviter toute concurrence entre les initialisations de la base de tests.
 
 Les scénarios valident notamment les 19 cas Register, les réponses JSON structurées, les JWT, les cookies, CSRF, logout, l'empreinte SHA-256, la rotation transactionnelle, une course de renouvellement, la détection de réutilisation, RBAC et `/api/users/me`.
 

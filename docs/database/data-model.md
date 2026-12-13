@@ -532,7 +532,7 @@ Cet exemple représente uniquement la structure d'un document. Il ne contient pa
 
 - Stockage exclusif des empreintes SHA-256 des jetons opaques.
 - Rotation des Refresh Tokens dans une transaction MongoDB.
-- Révocation du jeton courant à la déconnexion.
+- Révocation de la famille du jeton présenté à la déconnexion.
 - Révocation de famille à la détection d'une réutilisation.
 
 Aucun index TTL n'est défini sur `expiresAt`. Les documents sont conservés afin de détecter les rejouements ; une durée de rétention explicite devra précéder toute purge.

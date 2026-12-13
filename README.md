@@ -589,7 +589,7 @@ La gestion des versions repose sur :
 | v0.1.0 | Initialisation du projet | Historique |
 | v0.2.0 | Backend Foundation | Pré-release publiée |
 | v0.3.0 | Database Initialization | Pré-release publiée |
-| v0.4.0 | Authentication & Authorization | Prête pour la release |
+| v0.4.0 | Authentication & Authorization | En préparation ; CI et revue à vérifier |
 
 La version v0.3.0 regroupe les fondations de la base de données MongoDB, les fonctionnalités géospatiales, les données fictives, les tests d'intégration et la documentation technique.
 

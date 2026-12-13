@@ -34,7 +34,7 @@ Les erreurs applicatives sont toujours structurées ainsi :
 
 L’inscription publique accepte les rôles `CLIENT` et `PROVIDER`. Sans rôle, le compte est un `CLIENT`. La création publique d’un `ADMIN` est refusée. Les champs d’identité sont contenus dans `profile` : `firstName`, `lastName` et, facultativement, `phone`.
 
-Les mots de passe sont hachés avec Argon2id. Les réponses publiques n’exposent jamais `password`, `passwordHash`, le Refresh Token ou son empreinte. Les comptes de démonstration contenant la sentinelle `!SEED_ACCOUNT_DISABLED!` sont toujours rejetés par la connexion avant tout appel à Argon2.
+Les mots de passe sont hachés avec Argon2id. Les réponses publiques n’exposent pas `password`, `passwordHash`, le Refresh Token ou son empreinte. Les comptes de démonstration contenant la sentinelle `!SEED_ACCOUNT_DISABLED!` sont rejetés sans transmettre cette valeur à Argon2 ; une vérification factice est effectuée pour réduire l'écart de temps avec un mot de passe incorrect, sans garantir un temps constant.
 
 Le JWT est signé en HS256 et ne contient que `sub`, `role`, `iat` et `exp`. Sa durée est strictement de 15 minutes. Le middleware lit aussi le compte en base : un compte désactivé, supprimé, de rôle modifié ou correspondant à la sentinelle ne peut pas utiliser un ancien JWT.
 
