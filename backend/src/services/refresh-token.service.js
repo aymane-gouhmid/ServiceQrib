@@ -66,7 +66,7 @@ function validateRefreshTokenValue(refreshToken) {
     }
 }
 
-async function createRefreshSession(userId) {
+async function createRefreshSession(userId, session) {
     const db = getDB();
     const refreshToken = generateRefreshToken();
     const now = new Date();
@@ -77,7 +77,8 @@ async function createRefreshSession(userId) {
             new ObjectId(),
             refreshToken,
             now
-        )
+        ),
+        { session }
     );
 
     return refreshToken;
@@ -88,17 +89,29 @@ async function revokeRefreshToken(refreshToken) {
 
     const db = getDB();
 
-    await db.collection("refresh_tokens").updateOne(
-        {
-            tokenHash: hashRefreshToken(refreshToken),
-            revokedAt: null
-        },
-        {
-            $set: {
-                revokedAt: new Date()
-            }
-        }
-    );
+    const session = getClient().startSession();
+    try {
+        await session.withTransaction(async () => {
+            const tokens = db.collection("refresh_tokens");
+            const stored = await tokens.findOne(
+                { tokenHash: hashRefreshToken(refreshToken) }, { session }
+            );
+            if (!stored) return;
+            // Write the presented token as a common conflict point with rotation.
+            await tokens.updateOne(
+                { _id: stored._id },
+                { $set: { revokedAt: new Date() } },
+                { session }
+            );
+            await tokens.updateMany(
+                { familyId: stored.familyId, revokedAt: null },
+                { $set: { revokedAt: new Date() } },
+                { session }
+            );
+        });
+    } finally {
+        await session.endSession();
+    }
 }
 
 async function rotateRefreshToken(refreshToken) {

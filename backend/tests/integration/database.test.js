@@ -216,9 +216,12 @@ before(async () => {
         seedResult.stderr || seedResult.stdout
     );
 
-    // The seed deliberately creates no sessions. Clearing this dedicated
-    // collection makes the database suite independent from prior auth runs.
-    await db.collection("refresh_tokens").deleteMany({});
+    // Do not erase sessions from other runs: the seed fixture must be empty.
+    assert.equal(
+        await db.collection("refresh_tokens").countDocuments(),
+        0,
+        "The dedicated test database must not contain existing sessions"
+    );
 });
 
 after(async () => {

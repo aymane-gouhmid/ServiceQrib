@@ -14,6 +14,9 @@ const {
     hasMatchingCsrfToken
 } = require("../../src/middleware/csrf.middleware");
 const { authorize } = require("../../src/middleware/rbac.middleware");
+const request = require("supertest");
+const express = require("express");
+const { createAuthenticationRateLimiter } = require("../../src/middleware/rate-limit.middleware");
 
 const originalEnvironment = {
     NODE_ENV: process.env.NODE_ENV,
@@ -97,8 +100,8 @@ describe("Refresh token primitives", () => {
 
 describe("CSRF and RBAC middleware", () => {
     test("Should compare CSRF values safely and reject mismatches", () => {
-        assert.equal(hasMatchingCsrfToken("same-value", "same-value"), true);
-        assert.equal(hasMatchingCsrfToken("same-value", "other-value"), false);
+        assert.equal(hasMatchingCsrfToken("a".repeat(43), "a".repeat(43)), true);
+        assert.equal(hasMatchingCsrfToken("a".repeat(43), "b".repeat(43)), false);
         assert.equal(hasMatchingCsrfToken("same-value", undefined), false);
     });
 
@@ -119,4 +122,16 @@ describe("CSRF and RBAC middleware", () => {
         assert.equal(nextError.code, "INSUFFICIENT_PERMISSIONS");
         assert.equal(nextError.statusCode, 403);
     });
+});
+
+test("Should return a structured 429 when the rate limit is exceeded", async () => {
+    setValidSecurityEnvironment();
+    process.env.NODE_ENV = "development";
+    process.env.AUTH_RATE_LIMIT_MAX = "1";
+    const app = express();
+    app.get("/", createAuthenticationRateLimiter(), (req, res) => res.sendStatus(204));
+    assert.equal((await request(app).get("/")).statusCode, 204);
+    const response = await request(app).get("/");
+    assert.equal(response.statusCode, 429);
+    assert.equal(response.body.error.code, "RATE_LIMITED");
 });

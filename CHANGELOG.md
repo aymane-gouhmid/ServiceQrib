@@ -6,6 +6,11 @@ Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) 
 
 ## [Unreleased]
 
+### Sécurité — audit Feature 03
+
+- Inscription et création de session atomiques, déconnexion de toute la famille, contrôle strict de l'origine et cookie CSRF accessible depuis le frontend.
+- Travail Argon2id factice pour les comptes inconnus ou fictifs, réponses d'authentification non mises en cache et vérification du Replica Set au démarrage.
+
 ## [0.4.0] - 2026-12-12
 
 **Authentication & Authorization — Sprint 02, Feature 03**

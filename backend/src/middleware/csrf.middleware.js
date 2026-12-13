@@ -1,13 +1,16 @@
 const { timingSafeEqual } = require("node:crypto");
 const {
-    getRefreshTokenConfig
+    getRefreshTokenConfig,
+    getAllowedOrigin
 } = require("../config/security.config");
 const { createAppError } = require("../utils/errors");
 
 function hasMatchingCsrfToken(cookieValue, headerValue) {
     if (
         typeof cookieValue !== "string" ||
-        typeof headerValue !== "string"
+        typeof headerValue !== "string" ||
+        !/^[A-Za-z0-9_-]{43}$/.test(cookieValue) ||
+        !/^[A-Za-z0-9_-]{43}$/.test(headerValue)
     ) {
         return false;
     }
@@ -23,6 +26,7 @@ function protectWithCsrf(req, res, next) {
     const { csrfCookieName } = getRefreshTokenConfig();
 
     if (
+        req.get("origin") !== getAllowedOrigin() ||
         !hasMatchingCsrfToken(
             req.cookies?.[csrfCookieName],
             req.get("x-csrf-token")

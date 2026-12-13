@@ -58,7 +58,7 @@ Les documents expirés ne reçoivent volontairement pas d’index TTL. Les conse
 
 Le Refresh Token n’est transmis que dans le cookie `refreshToken` : `HttpOnly`, chemin `/api/auth`, `SameSite=Lax` hors production et `SameSite=Strict` en production. L’attribut `Secure` est activé en production.
 
-Un second cookie `csrfToken`, lisible par le client, est généré avec chaque création ou rotation de session. Pour `/refresh` et `/logout`, le client doit recopier exactement sa valeur dans l’en-tête `X-CSRF-Token`. La comparaison est réalisée avec `timingSafeEqual`. Ce mécanisme double-submit protège les opérations qui utilisent le cookie HttpOnly.
+Un second cookie `csrfToken`, lisible par JavaScript sur le chemin `/`, est généré avec chaque création ou rotation de session. Pour `/refresh` et `/logout`, le client doit recopier exactement sa valeur dans l’en-tête `X-CSRF-Token` et envoyer l'en-tête `Origin` correspondant exactement à `AUTH_ALLOWED_ORIGIN`. Une origine absente, `null` ou différente est refusée, y compris pour les clients non navigateurs. La comparaison des tokens est réalisée avec `timingSafeEqual`. Le token double-submit n'est pas lié cryptographiquement à la session ; le contrôle strict de l'origine et les cookies sans attribut Domain limitent les risques d'injection.
 
 En production, le frontend doit être servi sur le même site HTTPS, ou la stratégie de cookies et de déploiement doit être revue avant d’autoriser un frontend cross-site. Les cookies `SameSite=Strict` retenus par défaut privilégient la sécurité des sessions first-party.
 
@@ -75,6 +75,7 @@ Les endpoints d’authentification sont protégés par `express-rate-limit`. En 
 | `REFRESH_TOKEN_EXPIRES_IN_DAYS` | entier de 1 à 30, défaut `7` |
 | `REFRESH_TOKEN_COOKIE_NAME` | nom de cookie sûr, défaut `refreshToken` |
 | `CSRF_COOKIE_NAME` | nom de cookie sûr, défaut `csrfToken` |
+| `AUTH_ALLOWED_ORIGIN` | origine exacte du frontend ; défaut `http://localhost:3000` hors production, HTTPS obligatoire en production |
 | `AUTH_RATE_LIMIT_WINDOW_MS` | entier positif, défaut `900000` |
 | `AUTH_RATE_LIMIT_MAX` | entier positif, défaut `10` |
 
@@ -90,7 +91,7 @@ npm run test:auth
 npm run test:all
 ```
 
-La dernière validation locale a exécuté 133 tests réussis (4 HTTP, 31 unitaires, 41 MongoDB et 57 d'authentification). La suite couvre notamment les 19 scénarios Register, la connexion et les JWT, les cookies, le hachage SHA-256, la rotation transactionnelle, une course de renouvellement, la détection de réutilisation, CSRF, logout, RBAC et `/api/users/me`.
+La dernière validation locale a exécuté 140 tests réussis (4 HTTP, 32 unitaires, 41 MongoDB et 63 d'authentification). La suite couvre notamment les 19 scénarios Register, la connexion et les JWT, les cookies, le hachage SHA-256, la rotation transactionnelle, les courses, le rollback à l'inscription, la détection de réutilisation, CSRF, logout, RBAC et `/api/users/me`.
 
 ## Limites connues
 
@@ -98,3 +99,9 @@ La dernière validation locale a exécuté 133 tests réussis (4 HTTP, 31 unitai
 - La révocation d’un JWT d’accès déjà émis repose sur sa durée courte et sur la relecture du compte, pas sur une liste noire de JWT.
 - Les Refresh Tokens expirés sont conservés jusqu’à l’introduction d’une politique de rétention documentée.
 - La limitation de débit est en mémoire ; un déploiement multi-instance doit utiliser un store partagé compatible avec `express-rate-limit`.
+- La durée du refresh est glissante : chaque rotation donne un nouveau délai complet, sans limite absolue de session.
+- Logout révoque la famille de la session présentée. Les JWT déjà émis restent utilisables jusqu'à leur expiration (15 minutes maximum), sauf suppression, désactivation ou changement de rôle du compte.
+- Le frontend doit être de même origine pour lire le cookie CSRF. Un frontend sur une origine distincte nécessite une conception explicite de CORS et de la distribution du token ; aucun CORS n'est activé actuellement.
+- Le proxy inverse doit être configuré explicitement avant d'activer `trust proxy`, après définition de la topologie ; en l'état le rate limiter voit l'adresse du proxy.
+- L'inscription et la création de session partagent une transaction. MongoDB doit exposer un Replica Set avec sessions ; le serveur vérifie cette condition au démarrage.
+- L'IA a assisté l'analyse du code, la proposition et la rédaction des modifications, des tests et de cette documentation ; les résultats sont ceux des vérifications exécutées.

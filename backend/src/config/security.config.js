@@ -57,10 +57,26 @@ function getRefreshTokenConfig() {
             httpOnly: false,
             secure: isProduction,
             sameSite,
-            path: "/api/auth",
+            path: "/",
             maxAge
         }
     };
+}
+
+function getAllowedOrigin() {
+    const origin = process.env.AUTH_ALLOWED_ORIGIN ||
+        (process.env.NODE_ENV === "production" ? "" : "http://localhost:3000");
+    let url;
+    try {
+        url = new URL(origin);
+    } catch {
+        throw new Error("Invalid AUTH_ALLOWED_ORIGIN configuration");
+    }
+    if (url.origin !== origin || !["http:", "https:"].includes(url.protocol) ||
+        (process.env.NODE_ENV === "production" && url.protocol !== "https:")) {
+        throw new Error("Invalid AUTH_ALLOWED_ORIGIN configuration");
+    }
+    return origin;
 }
 
 function getRateLimitConfig() {
@@ -84,10 +100,12 @@ function validateSecurityConfig() {
     getAccessTokenConfig();
     getRefreshTokenConfig();
     getRateLimitConfig();
+    getAllowedOrigin();
 }
 
 module.exports = {
     getRefreshTokenConfig,
     getRateLimitConfig,
+    getAllowedOrigin,
     validateSecurityConfig
 };

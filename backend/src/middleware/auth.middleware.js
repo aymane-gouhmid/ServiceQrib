@@ -31,8 +31,17 @@ async function authenticate(req, res, next) {
 
     const token = authorization.slice("Bearer ".length);
 
+    let payload;
     try {
-        const payload = verifyAccessToken(token);
+        payload = verifyAccessToken(token);
+    } catch (error) {
+        if (error.name === "JsonWebTokenError" || error.name === "TokenExpiredError" || error.name === "NotBeforeError") {
+            return next(invalidAccessTokenError());
+        }
+        return next(error);
+    }
+
+    try {
         const user = await getDB().collection("users").findOne({
             _id: new ObjectId(payload.sub)
         });
@@ -58,7 +67,7 @@ async function authenticate(req, res, next) {
             return next(error);
         }
 
-        return next(invalidAccessTokenError());
+        return next(error);
     }
 }
 

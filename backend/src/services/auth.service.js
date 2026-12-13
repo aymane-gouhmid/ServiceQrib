@@ -1,5 +1,5 @@
 
-const { getDB } = require("../config/database");
+const { getDB, getClient } = require("../config/database");
 const { generateAccessToken } = require("./token.service");
 const {
     createRefreshSession,
@@ -17,6 +17,9 @@ const {
     validateRegister,
     validateLogin
 } = require("../validators/auth.validator");
+
+// Public, fixed Argon2id hash used only to equalize work for unknown accounts.
+const DUMMY_HASH = "$argon2id$v=19$m=19456,t=2,p=1$zVpezvIw6GkU3Xk/ED+b4A$W9jhRXSsWNi4Ll28K7h6pwWV7wn+wzzerOHA7pGVf/s";
 
 async function register(data) {
     const errors = validateRegister(data);
@@ -67,9 +70,14 @@ async function register(data) {
     };
 
     let result;
+    let refreshToken;
+    const session = getClient().startSession();
 
     try {
-        result = await users.insertOne(user);
+        await session.withTransaction(async () => {
+            result = await users.insertOne(user, { session });
+            refreshToken = await createRefreshSession(result.insertedId, session);
+        });
     } catch (error) {
         if (error.code === 11000) {
             const duplicateError = new Error("Email already registered");
@@ -79,6 +87,8 @@ async function register(data) {
         }
 
         throw error;
+    } finally {
+        await session.endSession();
     }
 
     const storedUser = {
@@ -88,7 +98,7 @@ async function register(data) {
 
     return {
         user: toPublicUser(storedUser),
-        refreshToken: await createRefreshSession(result.insertedId)
+        refreshToken
     };
 }
 
@@ -114,6 +124,7 @@ async function login(data) {
         !user ||
         user.passwordHash === "!SEED_ACCOUNT_DISABLED!"
     ) {
+        await verifyPassword(DUMMY_HASH, data.password);
         const error = new Error("Invalid credentials");
         error.statusCode = 401;
         error.code = "INVALID_CREDENTIALS";

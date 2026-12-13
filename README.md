@@ -5,7 +5,7 @@
 ![Version](https://img.shields.io/badge/version-0.4.0-blue)
 ![Node.js](https://img.shields.io/badge/Node.js-24-339933)
 ![MongoDB](https://img.shields.io/badge/MongoDB-9.0.4-47A248)
-![Tests](https://img.shields.io/badge/tests-133%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-140%20passed-brightgreen)
 ![Backend CI](https://github.com/aymane-gouhmid/ServiceQrib/actions/workflows/backend-ci.yml/badge.svg)
 
 ## 1. Présentation du projet
@@ -177,6 +177,7 @@ JWT_ACCESS_EXPIRES_IN=15m
 REFRESH_TOKEN_EXPIRES_IN_DAYS=7
 REFRESH_TOKEN_COOKIE_NAME=refreshToken
 CSRF_COOKIE_NAME=csrfToken
+AUTH_ALLOWED_ORIGIN=http://localhost:3000
 AUTH_RATE_LIMIT_WINDOW_MS=900000
 AUTH_RATE_LIMIT_MAX=10
 ```
@@ -500,9 +501,11 @@ npm run test:all
 | Idempotence des scripts | 2 |
 | Requêtes géospatiales | 6 |
 | Sécurité des scripts | 5 |
-| **Total** | **45** |
+| Tests unitaires JWT et sécurité | 32 |
+| Tests d'intégration authentification | 63 |
+| **Total** | **140** |
 
-Dernière validation locale : **133 tests réussis sur 133, aucun échec.**
+Dernière validation locale : **140 tests réussis sur 140, aucun échec.**
 
 Le taux de réussite des tests ne constitue pas une mesure de couverture du code.
 

@@ -96,6 +96,7 @@ function getAuthenticationCookies(response) {
 
 function withAuthenticationCookies(requestBuilder, cookies) {
     return requestBuilder
+        .set("Origin", "http://localhost:3000")
         .set(
             "Cookie",
             `refreshToken=${cookies.refreshToken}; csrfToken=${cookies.csrfToken}`
@@ -353,6 +354,84 @@ describe("Authentication - Refresh tokens and cookies", () => {
         assert.equal(storedToken.revokedAt, null);
     });
 
+    test("Should reject an untrusted or missing origin even with a matching CSRF token", async () => {
+        const { response } = await registerUser();
+        const cookies = getAuthenticationCookies(response);
+        for (const origin of ["https://attacker.example", "null"]) {
+            const result = await withAuthenticationCookies(request(app).post(REFRESH_URL), cookies)
+                .set("Origin", origin).send({});
+            assert.equal(result.statusCode, 403);
+        }
+        const missing = await request(app).post(REFRESH_URL)
+            .set("Cookie", `refreshToken=${cookies.refreshToken}; csrfToken=${cookies.csrfToken}`)
+            .set("x-csrf-token", cookies.csrfToken).send({});
+        assert.equal(missing.statusCode, 403);
+    });
+
+    test("Should reject an expired refresh token", async () => {
+        const { response } = await registerUser();
+        const cookies = getAuthenticationCookies(response);
+        await db.collection("refresh_tokens").updateOne(
+            { tokenHash: hashRefreshToken(cookies.refreshToken) },
+            { $set: { expiresAt: new Date(Date.now() - 1000) } }
+        );
+        const result = await withAuthenticationCookies(request(app).post(REFRESH_URL), cookies).send({});
+        assert.equal(result.statusCode, 401);
+        assert.equal(result.body.error.code, "INVALID_REFRESH_TOKEN");
+    });
+
+    test("Should revoke the successor when logout presents an already rotated token", async () => {
+        const { response } = await registerUser();
+        const oldCookies = getAuthenticationCookies(response);
+        const rotation = await withAuthenticationCookies(request(app).post(REFRESH_URL), oldCookies).send({});
+        assert.equal(rotation.statusCode, 200);
+        const successor = getAuthenticationCookies(rotation);
+        const logout = await withAuthenticationCookies(request(app).post(LOGOUT_URL), oldCookies).send({});
+        assert.equal(logout.statusCode, 204);
+        const token = await db.collection("refresh_tokens").findOne({ tokenHash: hashRefreshToken(successor.refreshToken) });
+        assert.ok(token.revokedAt instanceof Date);
+    });
+
+    test("Should roll back registration when session insertion fails", async () => {
+        const { Collection } = require("mongodb");
+        const insertOne = Collection.prototype.insertOne;
+        const user = createTestUser();
+        Collection.prototype.insertOne = function (document, options) {
+            if (this.collectionName === "refresh_tokens") {
+                throw new Error("Simulated session write failure");
+            }
+            return insertOne.call(this, document, options);
+        };
+        try {
+            const response = await request(app).post(REGISTER_URL).send(user);
+            assert.equal(response.statusCode, 500);
+            assert.equal(await db.collection("users").findOne({ email: user.email }), null);
+        } finally {
+            Collection.prototype.insertOne = insertOne;
+        }
+    });
+
+    test("Should leave no active descendant after concurrent refresh and logout", async () => {
+        const { response } = await registerUser();
+        const cookies = getAuthenticationCookies(response);
+        const [refresh, logout] = await Promise.all([
+            withAuthenticationCookies(request(app).post(REFRESH_URL), cookies).send({}),
+            withAuthenticationCookies(request(app).post(LOGOUT_URL), cookies).send({})
+        ]);
+        assert.ok([200, 401].includes(refresh.statusCode));
+        assert.equal(logout.statusCode, 204);
+        const original = await db.collection("refresh_tokens").findOne({ tokenHash: hashRefreshToken(cookies.refreshToken) });
+        assert.equal(await db.collection("refresh_tokens").countDocuments({ familyId: original.familyId, revokedAt: null }), 0);
+    });
+
+    test("Should send non-cacheable responses and expose the CSRF cookie to frontend paths", async () => {
+        const { response } = await registerUser();
+        assert.equal(response.headers["cache-control"], "no-store");
+        const csrf = response.headers["set-cookie"].find(cookie => cookie.startsWith("csrfToken="));
+        assert.match(csrf, /Path=\//);
+        assert.doesNotMatch(csrf, /HttpOnly/);
+    });
+
     test("Should revoke the current refresh token on logout", async () => {
         const { user } = await registerUser();
         const loginResponse = await loginUser(user);
@@ -489,7 +568,7 @@ describe("Authentication - Protected endpoints", () => {
         });
     });
 
-    test("Should reject a disabled seed account without calling Argon2", async () => {
+    test("Should reject a disabled seed account without passing its sentinel to Argon2", async () => {
         const user = createTestUser();
         const now = new Date();
 
