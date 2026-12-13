@@ -75,6 +75,7 @@ test("public catalog filters and hides unpublished and inactive profiles", async
     assert.equal((await request(app).get(`/api/providers/${providerId}`)).statusCode, 200);
     assert.equal((await request(app).get(`/api/providers/${new ObjectId()}`)).statusCode, 404);
     assert.equal((await request(app).get("/api/providers?limit=101")).statusCode, 400);
+    assert.equal((await request(app).get(`/api/providers?professionId=${professionId}&page=1000001`)).statusCode, 200);
     assert.equal((await request(app).get("/api/providers/not-an-id")).statusCode, 400);
     await db.collection("users").updateOne({ _id: userIds[0] }, { $set: { isActive: false } });
     response = await request(app).get(`/api/providers/${providerId}`);

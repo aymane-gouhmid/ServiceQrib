@@ -59,8 +59,9 @@ async function list(query) {
         if (!Number.isSafeInteger(value) || value > max) validate.invalid(key);
         return value;
     };
-    const page = number("page", 1, 1000000);
+    const page = number("page", 1, Number.MAX_SAFE_INTEGER);
     const limit = number("limit", 20, 100);
+    if (!Number.isSafeInteger((page - 1) * limit)) validate.invalid("page");
     const match = {};
     if (query.professionId !== undefined) match["profession.id"] = validate.id(query.professionId, "professionId");
     if (query.availability !== undefined) {

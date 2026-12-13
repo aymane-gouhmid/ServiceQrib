@@ -58,7 +58,7 @@ Les erreurs d'authentification et d'autorisation utilisent respectivement 401 et
 
 ## Recherche et visibilité
 
-`GET /api/providers?page=1&limit=20&professionId=...&availability=available&minRating=4` accepte une page positive, une limite de 1 à 100, un ObjectId de profession, un statut `available`, `busy` ou `unavailable`, et une note minimale comprise entre 1 et 5. Les paramètres inconnus, répétés ou invalides sont rejetés. La page maximale est 1 000 000.
+`GET /api/providers?page=1&limit=20&professionId=...&availability=available&minRating=4` accepte une page positive, une limite de 1 à 100, un ObjectId de profession, un statut `available`, `busy` ou `unavailable`, et une note minimale comprise entre 1 et 5. Les paramètres inconnus, répétés ou invalides sont rejetés ; le décalage calculé doit rester un entier JavaScript sûr.
 
 La réponse est `{ "data": [], "pagination": { "page": 1, "limit": 20, "total": 0 } }`. Une agrégation MongoDB applique d'abord les filtres et `isPublished:true`, joint `users` avec `$lookup`, puis conserve uniquement les propriétaires existants, actifs et de rôle PROVIDER. Un `$facet` calcule le total et la page, triée par `createdAt` puis `_id` décroissants. Une note `null` ne satisfait pas `minRating`. Les détails utilisent les mêmes règles et retournent 404 si le profil n'est pas visible.
 
