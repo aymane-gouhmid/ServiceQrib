@@ -215,6 +215,13 @@ before(async () => {
         0,
         seedResult.stderr || seedResult.stdout
     );
+
+    // Do not erase sessions from other runs: the seed fixture must be empty.
+    assert.equal(
+        await db.collection("refresh_tokens").countDocuments(),
+        0,
+        "The dedicated test database must not contain existing sessions"
+    );
 });
 
 after(async () => {
@@ -1042,7 +1049,8 @@ describe("Document validation", () => {
             familyId: new ObjectId(),
             replacedByTokenId: null,
             expiresAt: "2027-01-01",
-            revokedAt: null
+            revokedAt: null,
+            createdAt: new Date()
         };
 
         try {
@@ -1200,7 +1208,8 @@ describe("Unique constraints", () => {
             familyId: new ObjectId(),
             replacedByTokenId: null,
             expiresAt: new Date(Date.now() + 3600000),
-            revokedAt: null
+            revokedAt: null,
+            createdAt: new Date()
         };
 
         assert.equal(

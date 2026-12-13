@@ -6,7 +6,7 @@ L'indexation constitue un élément essentiel de l'architecture MongoDB de Servi
 
 Les index permettent d'améliorer l'efficacité de certaines opérations de recherche, de garantir des contraintes d'unicité et de prendre en charge les recherches géospatiales.
 
-Cette documentation présente les index implémentés dans le cadre du Sprint 02, Feature 02 — Database Initialization, correspondant à la version v0.3.0.
+Cette documentation présente les index des Features 02 et 03 du Sprint 02, jusqu'à la version v0.4.0.
 
 ## 2. Objectifs de l'indexation
 
@@ -520,9 +520,7 @@ db.refresh_tokens.findOne({
 })
 ```
 
-L'index ne constitue pas un mécanisme de chiffrement ou de hachage.
-
-La génération et la protection des jetons seront prises en charge par le futur système d'authentification.
+L'index ne constitue pas un mécanisme de chiffrement ou de hachage. La Feature 03 calcule l'empreinte SHA-256 avant l'écriture : le jeton opaque brut n'est jamais enregistré dans MongoDB.
 
 ### 9.3. Index idx_refresh_tokens_family
 
@@ -547,17 +545,13 @@ db.refresh_tokens.find({
 })
 ```
 
-Il pourra notamment faciliter les opérations liées à la rotation des jetons, à leur révocation et à la détection de leur réutilisation.
-
-Ces fonctionnalités restent à implémenter.
+Il facilite les opérations de rotation transactionnelle, de révocation et de détection de réutilisation d'une famille de sessions.
 
 ### 9.4. Absence d'index TTL
 
-Aucun index TTL n'est actuellement défini sur le champ `expiresAt`.
+Aucun index TTL n'est défini sur le champ `expiresAt`. La présence d'une date d'expiration ne provoque donc pas automatiquement la suppression du document.
 
-La présence d'une date d'expiration dans un document ne provoque donc pas automatiquement sa suppression.
-
-La stratégie de conservation des jetons expirés sera définie pendant le développement de l'authentification, en tenant compte des besoins de sécurité et de détection de réutilisation.
+Ce choix est volontaire : la conservation des enregistrements permet de détecter la réutilisation d'un jeton ancien ou expiré. Une purge applicative pourra être ajoutée après définition d'une durée de rétention de sécurité.
 
 ## 10. Définition centralisée des index
 
@@ -797,7 +791,7 @@ Les index actuels constituent une première stratégie adaptée aux besoins iden
 
 **Sprint :** Sprint 02 — Feature 02
 
-**Version de référence :** v0.3.0 — Database Initialization
+**Version de référence :** v0.4.0 — Authentication & Authorization
 
 **Auteur :** Aymane GOUHMID
 

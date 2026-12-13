@@ -12,7 +12,7 @@ La Feature 02 — Database Initialization a étendu cette stratégie avec une su
 
 Cette documentation présente l'architecture des tests, les outils utilisés, les scénarios couverts, les procédures d'exécution et les limites de la stratégie actuelle.
 
-La version de référence est la version v0.3.0.
+La version de référence est la version v0.4.0.
 
 ## 2. Objectifs de la stratégie de test
 
@@ -1558,17 +1558,21 @@ git status --short
 
 Les résultats du workflow GitHub Actions doivent également être vérifiés.
 
-## 28. Limites actuelles et évolutions prévues
+## 28. Feature 03 — Authentification et autorisation
+
+La Feature 03 ajoute `tests/unit/security.test.js` et `tests/integration/auth-security.test.js`. `npm run test:unit` exécute les tests unitaires ; `npm run test:auth` exécute séquentiellement les suites d'intégration d'authentification afin d'éviter toute concurrence entre les initialisations de la base de tests.
+
+Les scénarios valident notamment les 19 cas Register, les réponses JSON structurées, les JWT, les cookies, CSRF, logout, l'empreinte SHA-256, la rotation transactionnelle, une course de renouvellement, la détection de réutilisation, RBAC et `/api/users/me`.
+
+La documentation détaillée est disponible dans [Authentification et autorisation](authentication.md).
+
+## 29. Limites actuelles et évolutions prévues
 
 La stratégie actuelle couvre les fondations HTTP et MongoDB de ServiceQrib.
 
 Les fonctionnalités suivantes restent à développer ou à renforcer :
 
 - Tests unitaires des futurs services métier.
-- Tests de l'authentification.
-- Tests des autorisations.
-- Tests des jetons JWT.
-- Tests du renouvellement des sessions.
 - Tests des endpoints de gestion des prestataires.
 - Tests HTTP de recherche géospatiale.
 - Tests des opérations de gestion des avis.
@@ -1580,12 +1584,11 @@ Les fonctionnalités suivantes restent à développer ou à renforcer :
 - Mesure de la couverture du code.
 - Tests de charge et de performance.
 - Isolation renforcée des bases de test.
-- Tests de concurrence.
 - Vérifications de sécurité plus approfondies.
 
 Ces éléments constituent des perspectives d'évolution et ne sont pas considérés comme implémentés dans la version actuelle.
 
-## 29. Matrice de traçabilité
+## 30. Matrice de traçabilité
 
 | Exigence technique | Catégorie de test | État |
 |---|---|---|
@@ -1612,12 +1615,12 @@ Ces éléments constituent des perspectives d'évolution et ne sont pas considé
 | Protection du peuplement | DB-SEC | Validée pour les scénarios testés |
 | Intégration continue | GitHub Actions | Validée |
 | API REST géospatiale | Tests futurs | Planifiée |
-| Authentification | Tests futurs | Planifiée |
+| Authentification | Unitaires et intégration | Validée |
 | Interface React et Leaflet | Tests futurs | Planifiée |
 
 Les états de validation concernent les scénarios actuellement implémentés et exécutés.
 
-## 30. Documentation complémentaire
+## 31. Documentation complémentaire
 
 - [Guide des scripts MongoDB](database-scripts.md)
 - [Documentation de l'intégration continue](continuous-integration.md)
@@ -1631,14 +1634,15 @@ Les états de validation concernent les scénarios actuellement implémentés et
 - [Configuration npm](../../backend/package.json)
 - [Workflow GitHub Actions](../../.github/workflows/backend-ci.yml)
 - [README principal](../../README.md)
+- [Authentification et autorisation](authentication.md)
 
 ---
 
 **Projet :** ServiceQrib
 
-**Sprint :** Sprint 02 — Feature 01 et Feature 02
+**Sprint :** Sprint 02 — Features 01, 02 et 03
 
-**Version de référence :** v0.3.0 — Database Initialization
+**Version de référence :** v0.4.0 — Authentication & Authorization
 
 **Auteur :** Aymane GOUHMID
 

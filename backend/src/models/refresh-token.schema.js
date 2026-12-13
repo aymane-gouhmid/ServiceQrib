@@ -8,7 +8,8 @@ const refreshTokenSchema = {
             "familyId",
             "replacedByTokenId",
             "expiresAt",
-            "revokedAt"
+            "revokedAt",
+            "createdAt"
         ],
 
         properties: {
@@ -39,6 +40,10 @@ const refreshTokenSchema = {
 
             revokedAt: {
                 bsonType: ["date", "null"]
+            },
+
+            createdAt: {
+                bsonType: "date"
             }
         }
     }

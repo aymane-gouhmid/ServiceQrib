@@ -2,10 +2,10 @@
 
 **Marketplace géolocalisée de services de proximité**
 
-![Version](https://img.shields.io/badge/version-0.3.0-blue)
+![Version](https://img.shields.io/badge/version-0.4.0-blue)
 ![Node.js](https://img.shields.io/badge/Node.js-24-339933)
 ![MongoDB](https://img.shields.io/badge/MongoDB-9.0.4-47A248)
-![Tests](https://img.shields.io/badge/tests-45%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-140%20passed-brightgreen)
 ![Backend CI](https://github.com/aymane-gouhmid/ServiceQrib/actions/workflows/backend-ci.yml/badge.svg)
 
 ## 1. Présentation du projet
@@ -31,7 +31,7 @@ Il est réalisé dans le cadre du module Bases de données NoSQL.
 |---|---|---|
 | MongoDB 9.0.4 | Base de données NoSQL | Implémenté |
 | Node.js 24 | Environnement d'exécution backend | Implémenté |
-| Express.js | Développement de l'API REST | En cours |
+| Express.js | Développement de l'API REST | Implémenté |
 | MongoDB Node.js Driver | Communication avec MongoDB | Implémenté |
 | GeoJSON | Représentation des données géographiques | Implémenté |
 | Index 2dsphere | Recherche géospatiale | Implémenté |
@@ -172,6 +172,14 @@ NODE_ENV=development
 PORT=5000
 MONGODB_URI=mongodb://127.0.0.1:27017
 MONGODB_DB_NAME=local_services
+JWT_ACCESS_SECRET=<128_caracteres_hexadecimaux>
+JWT_ACCESS_EXPIRES_IN=15m
+REFRESH_TOKEN_EXPIRES_IN_DAYS=7
+REFRESH_TOKEN_COOKIE_NAME=refreshToken
+CSRF_COOKIE_NAME=csrfToken
+AUTH_ALLOWED_ORIGIN=http://localhost:3000
+AUTH_RATE_LIMIT_WINDOW_MS=900000
+AUTH_RATE_LIMIT_MAX=10
 ```
 
 Le fichier `.env` est exclu du suivi Git afin de protéger les informations de configuration sensibles.
@@ -263,7 +271,7 @@ La base de données repose sur cinq collections.
 | `professions` | Catalogue des métiers | 10 |
 | `providers` | Profils des prestataires | 80 |
 | `reviews` | Avis et évaluations | 234 |
-| `refresh_tokens` | Gestion future des jetons de renouvellement | 0 |
+| `refresh_tokens` | Sessions de renouvellement hachées | 0 |
 | **Total** | | **425** |
 
 ### 7.2. Validation des documents
@@ -395,6 +403,7 @@ La documentation suivante présente les procédures techniques utilisées pour a
 | [Scripts MongoDB](docs/development/database-scripts.md) | Initialisation, peuplement, configuration des environnements, idempotence et sécurité des scripts. |
 | [Tests automatisés](docs/development/testing.md) | Architecture des tests, tests HTTP, tests d'intégration MongoDB et procédures de validation. |
 | [Intégration continue](docs/development/continuous-integration.md) | Configuration GitHub Actions, service MongoDB, exécution des tests, audit de sécurité et maintenance du pipeline. |
+| [Authentification et autorisation](docs/development/authentication.md) | Contrat API, JWT, Refresh Tokens, cookies, CSRF, RBAC et limites. |
 
 Ces documents constituent une référence technique pour les développeurs et facilitent la maintenance, la reproductibilité et l'évolution du projet ServiceQrib.
 
@@ -406,6 +415,11 @@ Ces documents constituent une référence technique pour les développeurs et fa
 |---|---|---|
 | GET | `/` | Vérification de l'accessibilité de l'API |
 | GET | `/api/health` | Vérification de l'état de l'API et de MongoDB |
+| POST | `/api/auth/register` | Inscription publique CLIENT ou PROVIDER |
+| POST | `/api/auth/login` | Connexion et émission du JWT d'accès |
+| POST | `/api/auth/refresh` | Rotation de la session avec cookie et CSRF |
+| POST | `/api/auth/logout` | Révocation de la session courante |
+| GET | `/api/users/me` | Profil de l'utilisateur authentifié |
 
 ### 8.2. Health Check
 
@@ -487,9 +501,11 @@ npm run test:all
 | Idempotence des scripts | 2 |
 | Requêtes géospatiales | 6 |
 | Sécurité des scripts | 5 |
-| **Total** | **45** |
+| Tests unitaires JWT et sécurité | 32 |
+| Tests d'intégration authentification | 63 |
+| **Total** | **140** |
 
-Dernière validation locale : **45 tests réussis sur 45, aucun échec.**
+Dernière validation locale : **140 tests réussis sur 140, aucun échec.**
 
 Le taux de réussite des tests ne constitue pas une mesure de couverture du code.
 
@@ -540,8 +556,13 @@ Les mécanismes suivants sont actuellement mis en place :
 - Isolation de la base des tests d'intégration.
 - Audit automatisé des dépendances npm.
 - Permissions minimales du workflow GitHub Actions.
+- Mots de passe Argon2id et JWT HS256 de 15 minutes.
+- Refresh Tokens opaques, hachés en SHA-256, avec rotation transactionnelle et révocation de famille en cas de réutilisation.
+- Cookies `HttpOnly`, `Secure` en production, `SameSite` adapté et protection CSRF par double-submit token.
+- Authentification JWT avec vérification de l'état et du rôle courant du compte, puis RBAC.
+- Limitation de débit des routes d'authentification.
 
-L'authentification, l'autorisation et la gestion effective des jetons seront implémentées dans une prochaine version.
+La documentation détaillée et le contrat des endpoints sont disponibles dans [Authentification et autorisation](docs/development/authentication.md).
 
 La configuration MongoDB locale et celle de la CI ne doivent pas être utilisées directement en production. Un déploiement réel nécessitera notamment une authentification MongoDB, des permissions adaptées et une configuration réseau sécurisée.
 
@@ -568,6 +589,7 @@ La gestion des versions repose sur :
 | v0.1.0 | Initialisation du projet | Historique |
 | v0.2.0 | Backend Foundation | Pré-release publiée |
 | v0.3.0 | Database Initialization | Pré-release publiée |
+| v0.4.0 | Authentication & Authorization | En préparation ; CI et revue à vérifier |
 
 La version v0.3.0 regroupe les fondations de la base de données MongoDB, les fonctionnalités géospatiales, les données fictives, les tests d'intégration et la documentation technique.
 
@@ -620,9 +642,18 @@ La version v0.3.0 a été publiée le 12 décembre 2026 après la fusion de la P
 - [x] Finalisation de la documentation technique.
 - [x] Publication de la version v0.3.0.
 
+#### Feature 03 — Authentication & Authorization
+
+- [x] Inscription sécurisée et connexion.
+- [x] JWT Access Token HS256 de 15 minutes.
+- [x] Refresh Tokens opaques hachés et rotation transactionnelle.
+- [x] Cookies HttpOnly, CSRF et limitation de débit.
+- [x] Middleware JWT, RBAC et endpoint `/api/users/me`.
+- [x] Tests unitaires et d'intégration de l'authentification.
+- [x] Documentation technique.
+
 #### Fonctionnalités à venir
 
-- [ ] Authentification et autorisation.
 - [ ] Gestion des prestataires.
 - [ ] API de recherche géospatiale.
 - [ ] Gestion des avis et évaluations.

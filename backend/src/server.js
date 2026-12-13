@@ -1,7 +1,9 @@
 require("dotenv").config();
 
-const app = require("./app");
 const { connectDB, closeDB } = require("./config/database");
+const {
+    validateSecurityConfig
+} = require("./config/security.config");
 
 const PORT = process.env.PORT || 5000;
 
@@ -11,7 +13,13 @@ let isShuttingDown = false;
 // Server startup
 async function startServer() {
     try {
-        await connectDB();
+        validateSecurityConfig();
+        const db = await connectDB();
+        const hello = await db.admin().command({ hello: 1 });
+        if (!hello.setName || !hello.logicalSessionTimeoutMinutes) {
+            throw new Error("MongoDB replica set with sessions is required");
+        }
+        const app = require("./app");
 
         server = app.listen(PORT, () => {
             console.log(
@@ -26,6 +34,7 @@ async function startServer() {
 
     } catch (error) {
         console.error("Server startup failed:", error.message);
+        await closeDB();
         process.exit(1);
     }
 }
