@@ -6,18 +6,27 @@ Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) 
 
 ## [Unreleased]
 
+### Feature 05 — Recherche géospatiale
+
+- Ajout de `GET /api/providers/nearby` utilisant `$geoNear`, l'index existant, les filtres et une pagination après contrôle de visibilité.
+- Rayon exprimé en mètres conformément aux livrables Sprint 01 : défaut 10 000 m, maximum 100 000 m.
+- Validation stricte, projection publique, distances en mètres et tri déterministe en cas d'égalité.
+- Tests MongoDB réels incluant `$near`, `$geoNear` et `explain`, et documentation des mesures locales.
+
+## [0.5.0]
+
 ### Feature 04 — Gestion des prestataires
 
 - Catalogue public des professions et des profils publiés, avec filtres et pagination.
 - Création, modification, dépublication et disponibilité réservées au PROVIDER propriétaire.
 - Validation GeoJSON, contrôle de visibilité des comptes, tests et documentation technique.
 
+## [0.4.0]
+
 ### Sécurité — audit Feature 03
 
 - Inscription et création de session atomiques, déconnexion de toute la famille, contrôle strict de l'origine et cookie CSRF accessible depuis le frontend.
 - Travail Argon2id factice pour les comptes inconnus ou fictifs, réponses d'authentification non mises en cache et vérification du Replica Set au démarrage.
-
-## [0.4.0] - En préparation, non publiée
 
 **Authentication & Authorization — Sprint 02, Feature 03**
 
@@ -34,7 +43,7 @@ Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) 
 
 ### Security
 
-- Rejet déterministe des comptes fictifs `!SEED_ACCOUNT_DISABLED!` sans appel à Argon2.
+- Rejet déterministe des comptes fictifs `!SEED_ACCOUNT_DISABLED!` sans transmettre cette sentinelle à Argon2 ; une vérification factice réduit les écarts temporels.
 - Aucun secret, mot de passe ou jeton brut n'est journalisé ou retourné dans un corps JSON.
 - Vérification de l'état et du rôle du compte à chaque accès JWT.
 
@@ -302,7 +311,8 @@ Les fonctionnalités géospatiales ont également été vérifiées avec MongoDB
 - Implémentation de la route principale.
 - Initialisation du dépôt Git et GitHub.
 
-[Unreleased]: https://github.com/aymane-gouhmid/ServiceQrib/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/aymane-gouhmid/ServiceQrib/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/aymane-gouhmid/ServiceQrib/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/aymane-gouhmid/ServiceQrib/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/aymane-gouhmid/ServiceQrib/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/aymane-gouhmid/ServiceQrib/compare/v0.1.0...v0.2.0
