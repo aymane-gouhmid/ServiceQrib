@@ -1,5 +1,7 @@
 # Modèle de données MongoDB — ServiceQrib
 
+La Feature 06 ajoute des compteurs internes de synchronisation transactionnelle sur les comptes, professions et prestataires et une date d'invalidation des JWT sur les comptes désactivés. Ces champs restent exclus des projections publiques. Le cycle des avis et la migration d'index sont documentés dans [Avis et administration](../development/reviews-administration.md).
+
 La Feature 04 utilise le schéma `providers` existant pour la gestion des profils professionnels ; ses règles de visibilité et de mise à jour sont décrites dans [Gestion des prestataires](../development/provider-management.md).
 
 ## 1. Introduction

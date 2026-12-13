@@ -38,6 +38,8 @@ Les mots de passe sont hachés avec Argon2id. Les réponses publiques n’expose
 
 Le JWT est signé en HS256 et ne contient que `sub`, `role`, `iat` et `exp`. Sa durée est strictement de 15 minutes. Le middleware lit aussi le compte en base : un compte désactivé, supprimé, de rôle modifié ou correspondant à la sentinelle ne peut pas utiliser un ancien JWT.
 
+Depuis la Feature 06, la désactivation administrative révoque les sessions de renouvellement et enregistre une date d'invalidation des JWT d'accès. Ces jetons restent invalides après réactivation ; une nouvelle connexion est nécessaire. La connexion et la désactivation utilisent des transactions pour éviter qu'une session concurrente survive à la désactivation. La précision à la seconde du JWT peut retarder brièvement l'émission d'un nouveau jeton après réactivation. Voir [Reviews & Administration](reviews-administration.md).
+
 ## Sessions de renouvellement
 
 Un Refresh Token est une valeur opaque aléatoire de 64 octets, générée avec `crypto.randomBytes`. Seule l’empreinte SHA-256 hexadécimale est stockée dans `refresh_tokens`.
@@ -96,7 +98,7 @@ La dernière validation locale a exécuté 140 tests réussis (4 HTTP, 32 unitai
 ## Limites connues
 
 - Aucun fournisseur d’identité externe ni réinitialisation de mot de passe n’est inclus.
-- La révocation d’un JWT d’accès déjà émis repose sur sa durée courte et sur la relecture du compte, pas sur une liste noire de JWT.
+- La révocation d’un JWT d’accès déjà émis repose sur sa durée courte et sur la relecture du compte et de sa date d'invalidation, pas sur une liste noire de JWT.
 - Les Refresh Tokens expirés sont conservés jusqu’à l’introduction d’une politique de rétention documentée.
 - La limitation de débit est en mémoire ; un déploiement multi-instance doit utiliser un store partagé compatible avec `express-rate-limit`.
 - La durée du refresh est glissante : chaque rotation donne un nouveau délai complet, sans limite absolue de session.
