@@ -1,5 +1,6 @@
 const express = require("express");
 const service = require("../services/provider.service");
+const reviews = require("../services/review.service");
 const { authenticate } = require("../middleware/auth.middleware");
 const { authorize } = require("../middleware/rbac.middleware");
 const router = express.Router();
@@ -10,6 +11,12 @@ router.get("/", async (req, res, next) => {
 });
 router.get("/nearby", async (req, res, next) => {
     try { res.json(await service.nearby(req.query)); } catch (error) { next(error); }
+});
+router.get("/:id/reviews", async (req, res, next) => {
+    try { res.json(await reviews.listPublic(req.params.id, req.query)); } catch (error) { next(error); }
+});
+router.post("/:id/reviews", authenticate, authorize("CLIENT"), async (req, res, next) => {
+    try { res.status(201).json({ data: await reviews.create(req.params.id, req.auth.userId, req.body) }); } catch (error) { next(error); }
 });
 router.get("/:id", async (req, res, next) => {
     try { res.json({ data: await service.detail(req.params.id) }); } catch (error) { next(error); }
