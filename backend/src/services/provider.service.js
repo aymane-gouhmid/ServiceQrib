@@ -1,6 +1,7 @@
 const { getDB } = require("../config/database");
 const { createAppError } = require("../utils/errors");
 const validate = require("../validators/provider.validator");
+const { parseProviderFilters, parseNearbyQuery } = require("../validators/search.validator");
 
 const projection = {
     _id: 1, fullName: 1, "profession.id": 1, "profession.name": 1,
@@ -40,42 +41,43 @@ async function create(userId, body) {
     return publicDoc;
 }
 
-function visibility(match) {
+function visibility(match, extraProjection = {}) {
     return [
         { $match: { ...match, isPublished: true } },
         { $lookup: { from: "users", localField: "userId", foreignField: "_id", as: "owner" } },
         { $match: { owner: { $elemMatch: { role: "PROVIDER", isActive: true } } } },
-        { $project: projection }
+        { $project: { ...projection, ...extraProjection } }
     ];
 }
 
 async function list(query) {
-    const allowed = ["page", "limit", "professionId", "availability", "minRating"];
-    if (Object.keys(query).some(key => !allowed.includes(key) || typeof query[key] !== "string")) validate.invalid("query");
-    const number = (key, fallback, max) => {
-        if (query[key] === undefined) return fallback;
-        if (!/^[1-9][0-9]*$/.test(query[key])) validate.invalid(key);
-        const value = Number(query[key]);
-        if (!Number.isSafeInteger(value) || value > max) validate.invalid(key);
-        return value;
-    };
-    const page = number("page", 1, Number.MAX_SAFE_INTEGER);
-    const limit = number("limit", 20, 100);
-    if (!Number.isSafeInteger((page - 1) * limit)) validate.invalid("page");
-    const match = {};
-    if (query.professionId !== undefined) match["profession.id"] = validate.id(query.professionId, "professionId");
-    if (query.availability !== undefined) {
-        if (!statuses.includes(query.availability)) validate.invalid("availability");
-        match["availability.status"] = query.availability;
-    }
-    if (query.minRating !== undefined) {
-        if (!/^(?:[1-4](?:\.\d+)?|5(?:\.0+)?)$/.test(query.minRating)) validate.invalid("minRating");
-        match["rating.average"] = { $gte: Number(query.minRating) };
-    }
+    const { page, limit, match } = parseProviderFilters(query);
     const [result] = await getDB().collection("providers").aggregate([
         ...visibility(match),
         { $facet: {
             data: [{ $sort: { createdAt: -1, _id: -1 } }, { $skip: (page - 1) * limit }, { $limit: limit }],
+            count: [{ $count: "total" }]
+        } }
+    ]).toArray();
+    return { data: result.data, pagination: { page, limit, total: result.count[0]?.total || 0 } };
+}
+
+async function nearby(query) {
+    const { page, limit, match, longitude, latitude, radius } = parseNearbyQuery(query);
+    const [result] = await getDB().collection("providers").aggregate([
+        {
+            $geoNear: {
+                near: { type: "Point", coordinates: [longitude, latitude] },
+                distanceField: "distanceMeters",
+                maxDistance: radius,
+                spherical: true,
+                key: "location",
+                query: { ...match, isPublished: true }
+            }
+        },
+        ...visibility({}, { distanceMeters: 1 }),
+        { $facet: {
+            data: [{ $sort: { distanceMeters: 1, _id: 1 } }, { $skip: (page - 1) * limit }, { $limit: limit }],
             count: [{ $count: "total" }]
         } }
     ]).toArray();
@@ -118,4 +120,4 @@ async function update(userId, rawId, body, mode) {
     return result;
 }
 
-module.exports = { create, list, detail, update };
+module.exports = { create, list, nearby, detail, update };

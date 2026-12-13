@@ -1,5 +1,7 @@
 # Documentation des tests automatisés — ServiceQrib
 
+La Feature 05 ajoute `tests/unit/geospatial.test.js` et `tests/integration/geospatial.test.js` à `npm run test:all`. Les tests d'intégration exécutent `$near`, `$geoNear` et `explain` sur MongoDB réel ; voir [Recherche géospatiale](geospatial-search.md). Les chiffres et affirmations des sections historiques Feature 02 ci-dessous décrivent leur état d'origine.
+
 Les tests de la Feature 04 sont `tests/unit/provider.test.js`, `tests/integration/professions.test.js` et `tests/integration/providers.test.js` ; ils sont inclus dans `npm run test:all` et utilisent des fixtures ciblées. Ils vérifient les horodatages de création, disponibilité et dépublication, la pagination filtrée avec égalité des dates et la préservation des champs imbriqués. Le cas d'une liste de professions vide simule une réponse vide de la collection pendant la requête HTTP afin de ne pas modifier les données existantes ; les autres cas de catalogue utilisent MongoDB.
 
 ## 1. Introduction
@@ -1142,7 +1144,7 @@ Les six scénarios géospatiaux ont été validés.
 
 Ils vérifient les fonctionnalités au niveau MongoDB.
 
-Ils ne constituent pas encore des tests d'un endpoint HTTP de recherche géospatiale.
+Ces tests historiques ne testaient pas encore l'endpoint HTTP ; celui-ci est couvert par la suite Feature 05.
 
 Les distances de référence ne sont pas recalculées par un moteur géographique indépendant dans cette suite.
 
@@ -1576,7 +1578,6 @@ Les fonctionnalités suivantes restent à développer ou à renforcer :
 
 - Tests unitaires des futurs services métier.
 - Tests des endpoints de gestion des prestataires.
-- Tests HTTP de recherche géospatiale.
 - Tests des opérations de gestion des avis.
 - Tests de pagination.
 - Tests de validation des paramètres HTTP.
@@ -1616,7 +1617,7 @@ Ces éléments constituent des perspectives d'évolution et ne sont pas considé
 | Filtrage multicritère | GEO | Validée au niveau MongoDB |
 | Protection du peuplement | DB-SEC | Validée pour les scénarios testés |
 | Intégration continue | GitHub Actions | Validée |
-| API REST géospatiale | Tests futurs | Planifiée |
+| API REST géospatiale | Tests HTTP Feature 05 | Validée localement |
 | Authentification | Unitaires et intégration | Validée |
 | Interface React et Leaflet | Tests futurs | Planifiée |
 

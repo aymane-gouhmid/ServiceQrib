@@ -1,13 +1,13 @@
 # ServiceQrib
 
-La gestion des prestataires du Sprint 03 est en cours de validation pour v0.5.0 : consulter [la documentation Feature 04](docs/development/provider-management.md).
+La recherche géospatiale du Sprint 03 est en préparation pour v0.6.0 : consulter [la documentation Feature 05](docs/development/geospatial-search.md).
 
 **Marketplace géolocalisée de services de proximité**
 
-![Version](https://img.shields.io/badge/version-0.5.0--dev-blue)
+![Version](https://img.shields.io/badge/version-0.6.0--dev-blue)
 ![Node.js](https://img.shields.io/badge/Node.js-24-339933)
 ![MongoDB](https://img.shields.io/badge/MongoDB-9.0.4-47A248)
-![Tests](https://img.shields.io/badge/tests-160%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-172%20passed-brightgreen)
 ![Backend CI](https://github.com/aymane-gouhmid/ServiceQrib/actions/workflows/backend-ci.yml/badge.svg)
 
 ## 1. Présentation du projet
@@ -325,7 +325,7 @@ Le champ `location` dispose d'un index `2dsphere`.
 
 Les opérations géospatiales `$near` et `$geoNear` sont implémentées et vérifiées dans les tests d'intégration MongoDB.
 
-Leur exposition à travers des endpoints REST dédiés est prévue dans une prochaine version.
+L'endpoint public `/api/providers/nearby` utilise `$geoNear` pour la recherche par rayon et expose la distance en mètres.
 
 ### 7.5. Distribution des prestataires
 
@@ -406,6 +406,7 @@ La documentation suivante présente les procédures techniques utilisées pour a
 | [Tests automatisés](docs/development/testing.md) | Architecture des tests, tests HTTP, tests d'intégration MongoDB et procédures de validation. |
 | [Intégration continue](docs/development/continuous-integration.md) | Configuration GitHub Actions, service MongoDB, exécution des tests, audit de sécurité et maintenance du pipeline. |
 | [Authentification et autorisation](docs/development/authentication.md) | Contrat API, JWT, Refresh Tokens, cookies, CSRF, RBAC et limites. |
+| [Recherche géospatiale](docs/development/geospatial-search.md) | Contrat du rayon en mètres, pipeline MongoDB, sécurité et mesures. |
 
 Ces documents constituent une référence technique pour les développeurs et facilitent la maintenance, la reproductibilité et l'évolution du projet ServiceQrib.
 
@@ -425,10 +426,13 @@ Ces documents constituent une référence technique pour les développeurs et fa
 | GET | `/api/professions` | Catalogue public des professions |
 | POST | `/api/providers` | Création du profil par le PROVIDER |
 | GET | `/api/providers` | Catalogue public filtré et paginé |
+| GET | `/api/providers/nearby` | Recherche publique par proximité, rayon et distances en mètres |
 | GET | `/api/providers/:id` | Détail d'un profil public |
 | PATCH | `/api/providers/:id` | Modification par le propriétaire |
 | PATCH | `/api/providers/:id/publication` | Dépublication par le propriétaire |
 | PATCH | `/api/providers/:id/availability` | Modification de la disponibilité |
+
+Exemple de recherche : `/api/providers/nearby?longitude=-7.5898&latitude=33.5731&radius=10000`. Le rayon et les distances retournées sont exprimés en **mètres**, conformément aux livrables Sprint 01 ; le rayon par défaut est 10 000 m et le maximum 100 000 m.
 
 ### 8.2. Health Check
 
@@ -510,12 +514,12 @@ npm run test:all
 | Idempotence des scripts | 2 |
 | Requêtes géospatiales | 6 |
 | Sécurité des scripts | 5 |
-| Tests unitaires JWT, sécurité et prestataires | 35 |
+| Tests unitaires JWT, sécurité, prestataires et géospatial | 38 |
 | Tests d'intégration authentification | 63 |
-| Tests d'intégration professions et prestataires | 17 |
-| **Total** | **160** |
+| Tests d'intégration professions, prestataires et géospatial | 26 |
+| **Total** | **172** |
 
-Dernière validation locale : **160 tests réussis sur 160, aucun échec.**
+Dernière validation locale : **172 tests réussis sur 172, aucun échec.**
 
 Le taux de réussite des tests ne constitue pas une mesure de couverture du code.
 
@@ -600,7 +604,8 @@ La gestion des versions repose sur :
 | v0.2.0 | Backend Foundation | Pré-release publiée |
 | v0.3.0 | Database Initialization | Pré-release publiée |
 | v0.4.0 | Authentication & Authorization | Tag de référence |
-| v0.5.0 | Service Provider Management | En préparation |
+| v0.5.0 | Service Provider Management | Tag de référence |
+| v0.6.0 | Geospatial Search | En préparation |
 
 La version v0.3.0 regroupe les fondations de la base de données MongoDB, les fonctionnalités géospatiales, les données fictives, les tests d'intégration et la documentation technique.
 
@@ -666,7 +671,7 @@ La version v0.3.0 a été publiée le 12 décembre 2026 après la fusion de la P
 #### Fonctionnalités à venir
 
 - [x] Gestion des profils prestataires et catalogue public (Feature 04).
-- [ ] API de recherche géospatiale.
+- [x] API de recherche géospatiale.
 - [ ] Gestion des avis et évaluations.
 - [ ] Développement du frontend React.
 - [ ] Intégration de la cartographie Leaflet.

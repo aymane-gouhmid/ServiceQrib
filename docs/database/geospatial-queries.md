@@ -10,9 +10,7 @@ MongoDB fournit des fonctionnalités natives permettant de stocker, d'indexer et
 
 Cette documentation présente les fonctionnalités géospatiales mises en place et vérifiées dans le cadre du Sprint 02, Feature 02 — Database Initialization.
 
-La version de référence est la version v0.3.0.
-
-À ce stade, les requêtes sont exécutées directement dans MongoDB Shell, MongoDB Compass et les tests d'intégration. Leur exposition à travers une API REST sera réalisée ultérieurement.
+Les exemples et résultats historiques ci-dessous correspondent à v0.3.0. Depuis la Feature 05, l'API `GET /api/providers/nearby` expose une recherche `$geoNear` ; son contrat actuel, sa validation et ses mesures sont décrits dans [Recherche géospatiale](../development/geospatial-search.md).
 
 ## 2. Objectifs de la recherche géospatiale
 
@@ -615,9 +613,9 @@ L'étape `$geoNear` est particulièrement adaptée lorsque les résultats doiven
 - Des résultats filtrés.
 - Des statistiques ou des transformations supplémentaires.
 
-### 10.3. Orientation pour la future API
+### 10.3. Choix pour l'API
 
-L'utilisation de `$geoNear` constitue une orientation technique pertinente pour la future API de recherche géospatiale de ServiceQrib.
+L'API de recherche géospatiale utilise désormais `$geoNear`.
 
 Elle permettra notamment de retourner les distances nécessaires à l'affichage des résultats.
 
@@ -694,9 +692,7 @@ Cette propriété d'inclusion a été vérifiée dans les tests d'intégration.
 
 MongoDB permet de définir différentes distances maximales.
 
-Cependant, la future API devra imposer des limites adaptées aux besoins de l'application.
-
-La validation des rayons reçus par HTTP n'est pas encore implémentée.
+L'API limite le rayon à 100 000 mètres et valide les valeurs reçues par HTTP.
 
 ## 12. Recherche multicritère
 
@@ -762,7 +758,7 @@ Les prestataires sans évaluation ne satisfont pas cette condition numérique.
 
 Cette condition permet de sélectionner les profils publiés.
 
-La future API publique devra également vérifier l'état actif des comptes utilisateurs associés.
+L'API publique vérifie également l'état actif et le rôle des comptes utilisateurs associés.
 
 ### 12.6. Combinaison des critères
 
@@ -1110,9 +1106,9 @@ La dernière validation locale a confirmé :
 
 Le pipeline GitHub Actions utilisant MongoDB 9.0.4 a également été exécuté avec succès.
 
-## 17. Préparation de la future API REST
+## 17. API REST
 
-### 17.1. Endpoint prévu
+### 17.1. Endpoint
 
 La conception du projet prévoit un endpoint de recherche géospatiale de la forme suivante :
 
@@ -1120,9 +1116,9 @@ La conception du projet prévoit un endpoint de recherche géospatiale de la for
 GET /api/providers/nearby
 ```
 
-Cet endpoint n'est pas encore implémenté dans la version v0.3.0.
+Cet endpoint est implémenté dans la Feature 05 ; il ne l'était pas dans la version historique v0.3.0.
 
-### 17.2. Paramètres envisagés
+### 17.2. Paramètres
 
 | Paramètre | Responsabilité |
 |---|---|
@@ -1135,17 +1131,17 @@ Cet endpoint n'est pas encore implémenté dans la version v0.3.0.
 | `page` | Numéro de page |
 | `limit` | Nombre maximal de résultats par page |
 
-Exemple de requête HTTP envisagée :
+Exemple de requête HTTP :
 
 ```http
 GET /api/providers/nearby?longitude=-7.5898&latitude=33.5731&radius=5000&minRating=4&availability=available&page=1&limit=20
 ```
 
-Cet exemple décrit le contrat envisagé et ne constitue pas une URL fonctionnelle dans l'implémentation actuelle.
+Le contrat détaillé, les défauts et les limites sont documentés dans [Recherche géospatiale](../development/geospatial-search.md).
 
 ### 17.3. Validation des paramètres
 
-La future API devra notamment vérifier :
+L'API vérifie notamment :
 
 - La présence des coordonnées obligatoires.
 - La conversion correcte des paramètres numériques.
@@ -1160,7 +1156,7 @@ La future API devra notamment vérifier :
 
 ### 17.4. Construction sécurisée des requêtes
 
-Les paramètres HTTP devront être validés et transformés en conditions MongoDB contrôlées.
+Les paramètres HTTP sont validés et transformés en conditions MongoDB contrôlées.
 
 Les objets de requête fournis directement par un utilisateur ne devront pas être transmis sans validation à MongoDB.
 
@@ -1247,11 +1243,6 @@ Les résultats ne constituent donc pas une mesure de la disponibilité réelle d
 Les fonctionnalités suivantes restent à développer :
 
 - Acquisition de la position réelle de l'utilisateur.
-- Validation des paramètres de recherche HTTP.
-- Endpoint REST de recherche géospatiale.
-- Vérification de l'état actif des utilisateurs associés.
-- Pagination des résultats.
-- Gestion des erreurs de recherche.
 - Affichage des résultats sur une carte Leaflet.
 - Gestion des permissions de géolocalisation.
 - Optimisation des recherches à grande échelle.
@@ -1273,12 +1264,10 @@ Les fonctionnalités suivantes restent à développer :
 | Recherche avec `$geoWithin` | Exemple complémentaire, non validé |
 | Tests géospatiaux automatisés | 6/6 réussis |
 | Intégration continue MongoDB | Validée |
-| API REST géospatiale | Planifiée |
+| API REST géospatiale | Implémentée dans Feature 05 |
 | Interface cartographique Leaflet | Planifiée |
 
-La fondation géospatiale de ServiceQrib est opérationnelle au niveau de la base de données.
-
-Elle constitue une base technique pour le développement ultérieur des services métier, de l'API REST et de l'interface cartographique.
+La fondation géospatiale est opérationnelle dans MongoDB et exposée par l'API ; l'interface cartographique reste à développer.
 
 ## 20. Documentation complémentaire
 

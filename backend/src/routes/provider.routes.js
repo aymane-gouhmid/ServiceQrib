@@ -8,6 +8,9 @@ const owner = [authenticate, authorize("PROVIDER")];
 router.get("/", async (req, res, next) => {
     try { res.json(await service.list(req.query)); } catch (error) { next(error); }
 });
+router.get("/nearby", async (req, res, next) => {
+    try { res.json(await service.nearby(req.query)); } catch (error) { next(error); }
+});
 router.get("/:id", async (req, res, next) => {
     try { res.json({ data: await service.detail(req.params.id) }); } catch (error) { next(error); }
 });
