@@ -6,6 +6,12 @@ Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) 
 
 ## [Unreleased]
 
+### Feature 04 — Gestion des prestataires
+
+- Catalogue public des professions et des profils publiés, avec filtres et pagination.
+- Création, modification, dépublication et disponibilité réservées au PROVIDER propriétaire.
+- Validation GeoJSON, contrôle de visibilité des comptes, tests et documentation technique.
+
 ### Sécurité — audit Feature 03
 
 - Inscription et création de session atomiques, déconnexion de toute la famille, contrôle strict de l'origine et cookie CSRF accessible depuis le frontend.

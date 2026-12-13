@@ -1,5 +1,7 @@
 # Modèle de données MongoDB — ServiceQrib
 
+La Feature 04 utilise le schéma `providers` existant pour la gestion des profils professionnels ; ses règles de visibilité et de mise à jour sont décrites dans [Gestion des prestataires](../development/provider-management.md).
+
 ## 1. Introduction
 
 Le modèle de données de ServiceQrib repose sur une architecture documentaire MongoDB adaptée à une marketplace géolocalisée de services de proximité.

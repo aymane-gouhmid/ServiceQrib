@@ -1,11 +1,13 @@
 # ServiceQrib
 
+La gestion des prestataires du Sprint 03 est en cours de validation pour v0.5.0 : consulter [la documentation Feature 04](docs/development/provider-management.md).
+
 **Marketplace géolocalisée de services de proximité**
 
-![Version](https://img.shields.io/badge/version-0.4.0-blue)
+![Version](https://img.shields.io/badge/version-0.5.0--dev-blue)
 ![Node.js](https://img.shields.io/badge/Node.js-24-339933)
 ![MongoDB](https://img.shields.io/badge/MongoDB-9.0.4-47A248)
-![Tests](https://img.shields.io/badge/tests-140%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-157%20passed-brightgreen)
 ![Backend CI](https://github.com/aymane-gouhmid/ServiceQrib/actions/workflows/backend-ci.yml/badge.svg)
 
 ## 1. Présentation du projet
@@ -420,6 +422,13 @@ Ces documents constituent une référence technique pour les développeurs et fa
 | POST | `/api/auth/refresh` | Rotation de la session avec cookie et CSRF |
 | POST | `/api/auth/logout` | Révocation de la session courante |
 | GET | `/api/users/me` | Profil de l'utilisateur authentifié |
+| GET | `/api/professions` | Catalogue public des professions |
+| POST | `/api/providers` | Création du profil par le PROVIDER |
+| GET | `/api/providers` | Catalogue public filtré et paginé |
+| GET | `/api/providers/:id` | Détail d'un profil public |
+| PATCH | `/api/providers/:id` | Modification par le propriétaire |
+| PATCH | `/api/providers/:id/publication` | Dépublication par le propriétaire |
+| PATCH | `/api/providers/:id/availability` | Modification de la disponibilité |
 
 ### 8.2. Health Check
 
@@ -501,11 +510,12 @@ npm run test:all
 | Idempotence des scripts | 2 |
 | Requêtes géospatiales | 6 |
 | Sécurité des scripts | 5 |
-| Tests unitaires JWT et sécurité | 32 |
+| Tests unitaires JWT, sécurité et prestataires | 35 |
 | Tests d'intégration authentification | 63 |
-| **Total** | **140** |
+| Tests d'intégration professions et prestataires | 14 |
+| **Total** | **157** |
 
-Dernière validation locale : **140 tests réussis sur 140, aucun échec.**
+Dernière validation locale : **157 tests réussis sur 157, aucun échec.**
 
 Le taux de réussite des tests ne constitue pas une mesure de couverture du code.
 
@@ -589,7 +599,8 @@ La gestion des versions repose sur :
 | v0.1.0 | Initialisation du projet | Historique |
 | v0.2.0 | Backend Foundation | Pré-release publiée |
 | v0.3.0 | Database Initialization | Pré-release publiée |
-| v0.4.0 | Authentication & Authorization | En préparation ; CI et revue à vérifier |
+| v0.4.0 | Authentication & Authorization | Tag de référence |
+| v0.5.0 | Service Provider Management | En préparation |
 
 La version v0.3.0 regroupe les fondations de la base de données MongoDB, les fonctionnalités géospatiales, les données fictives, les tests d'intégration et la documentation technique.
 
@@ -654,7 +665,7 @@ La version v0.3.0 a été publiée le 12 décembre 2026 après la fusion de la P
 
 #### Fonctionnalités à venir
 
-- [ ] Gestion des prestataires.
+- [x] Gestion des profils prestataires et catalogue public (Feature 04).
 - [ ] API de recherche géospatiale.
 - [ ] Gestion des avis et évaluations.
 - [ ] Développement du frontend React.

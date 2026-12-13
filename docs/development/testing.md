@@ -1,5 +1,7 @@
 # Documentation des tests automatisés — ServiceQrib
 
+Les tests de la Feature 04 sont `tests/unit/provider.test.js`, `tests/integration/professions.test.js` et `tests/integration/providers.test.js` ; ils sont inclus dans `npm run test:all` et utilisent des fixtures ciblées.
+
 ## 1. Introduction
 
 La qualité logicielle constitue un élément essentiel du développement de ServiceQrib.
