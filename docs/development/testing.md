@@ -1,6 +1,6 @@
 # Documentation des tests automatisés — ServiceQrib
 
-Les tests de la Feature 04 sont `tests/unit/provider.test.js`, `tests/integration/professions.test.js` et `tests/integration/providers.test.js` ; ils sont inclus dans `npm run test:all` et utilisent des fixtures ciblées.
+Les tests de la Feature 04 sont `tests/unit/provider.test.js`, `tests/integration/professions.test.js` et `tests/integration/providers.test.js` ; ils sont inclus dans `npm run test:all` et utilisent des fixtures ciblées. Ils vérifient les horodatages de création, disponibilité et dépublication, la pagination filtrée avec égalité des dates et la préservation des champs imbriqués. Le cas d'une liste de professions vide simule une réponse vide de la collection pendant la requête HTTP afin de ne pas modifier les données existantes ; les autres cas de catalogue utilisent MongoDB.
 
 ## 1. Introduction
 

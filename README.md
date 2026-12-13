@@ -7,7 +7,7 @@ La gestion des prestataires du Sprint 03 est en cours de validation pour v0.5.0 
 ![Version](https://img.shields.io/badge/version-0.5.0--dev-blue)
 ![Node.js](https://img.shields.io/badge/Node.js-24-339933)
 ![MongoDB](https://img.shields.io/badge/MongoDB-9.0.4-47A248)
-![Tests](https://img.shields.io/badge/tests-157%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-160%20passed-brightgreen)
 ![Backend CI](https://github.com/aymane-gouhmid/ServiceQrib/actions/workflows/backend-ci.yml/badge.svg)
 
 ## 1. Présentation du projet
@@ -512,10 +512,10 @@ npm run test:all
 | Sécurité des scripts | 5 |
 | Tests unitaires JWT, sécurité et prestataires | 35 |
 | Tests d'intégration authentification | 63 |
-| Tests d'intégration professions et prestataires | 14 |
-| **Total** | **157** |
+| Tests d'intégration professions et prestataires | 17 |
+| **Total** | **160** |
 
-Dernière validation locale : **157 tests réussis sur 157, aucun échec.**
+Dernière validation locale : **160 tests réussis sur 160, aucun échec.**
 
 Le taux de réussite des tests ne constitue pas une mesure de couverture du code.
 

@@ -57,12 +57,24 @@ test("provider creation validates authorization and server-owned fields", async 
         assert.equal((await request(app).post("/api/providers").set("Authorization", auth(0)).send(invalid)).statusCode, 400);
     }
     assert.equal(await db.collection("providers").countDocuments({ userId: userIds[0] }), 0);
+    const beforeCreate = Date.now();
     const response = await request(app).post("/api/providers").set("Authorization", auth(0)).send(body());
+    const afterCreate = Date.now();
     assert.equal(response.statusCode, 201);
     providerId = response.body.data._id;
     assert.equal(response.body.data.isPublished, true);
     assert.deepEqual(response.body.data.rating, { average: null, count: 0 });
     assert.equal(response.body.data.availability.status, "available");
+    const createdAt = Date.parse(response.body.data.createdAt);
+    const updatedAt = Date.parse(response.body.data.updatedAt);
+    const availabilityUpdatedAt = Date.parse(response.body.data.availability.updatedAt);
+    assert.ok(createdAt >= beforeCreate && createdAt <= afterCreate);
+    assert.equal(updatedAt, createdAt);
+    assert.equal(availabilityUpdatedAt, createdAt);
+    const created = await db.collection("providers").findOne({ _id: new ObjectId(providerId) });
+    assert.equal(created.createdAt.getTime(), createdAt);
+    assert.equal(created.updatedAt.getTime(), updatedAt);
+    assert.equal(created.availability.updatedAt.getTime(), availabilityUpdatedAt);
     assert.equal((await request(app).post("/api/providers").set("Authorization", auth(0)).send(body())).statusCode, 409);
 });
 
@@ -91,13 +103,39 @@ test("only owner can update, change availability and unpublish", async () => {
     let stored = await db.collection("providers").findOne({ _id: new ObjectId(providerId) });
     assert.equal(stored.contact.phone, "+212600000101");
     assert.equal(stored.contact.email, "public@example.com");
-    assert.equal((await request(app).patch(`${path}/availability`).set("Authorization", auth(0)).send({ status: "busy" })).statusCode, 200);
+    const oldTimestamp = new Date("2000-01-01T00:00:00.000Z");
+    await db.collection("providers").updateOne(
+        { _id: new ObjectId(providerId) },
+        { $set: { updatedAt: oldTimestamp, "availability.updatedAt": oldTimestamp } }
+    );
+    const beforeAvailability = Date.now();
+    const availability = await request(app).patch(`${path}/availability`).set("Authorization", auth(0)).send({ status: "busy" });
+    const afterAvailability = Date.now();
+    assert.equal(availability.statusCode, 200);
+    const availabilityDate = Date.parse(availability.body.data.availability.updatedAt);
+    const profileDate = Date.parse(availability.body.data.updatedAt);
+    assert.ok(availabilityDate >= beforeAvailability && availabilityDate <= afterAvailability);
+    assert.ok(profileDate >= beforeAvailability && profileDate <= afterAvailability);
+    stored = await db.collection("providers").findOne({ _id: new ObjectId(providerId) });
+    assert.equal(stored.availability.updatedAt.getTime(), availabilityDate);
+    assert.equal(stored.updatedAt.getTime(), profileDate);
     assert.equal((await request(app).patch(`${path}/publication`).set("Authorization", auth(0)).send({ isPublished: true })).statusCode, 400);
-    assert.equal((await request(app).patch(`${path}/publication`).set("Authorization", auth(0)).send({ isPublished: false })).statusCode, 200);
+    await db.collection("providers").updateOne(
+        { _id: new ObjectId(providerId) }, { $set: { updatedAt: oldTimestamp } }
+    );
+    const beforePublication = Date.now();
+    const publication = await request(app).patch(`${path}/publication`).set("Authorization", auth(0)).send({ isPublished: false });
+    const afterPublication = Date.now();
+    assert.equal(publication.statusCode, 200);
+    const publicationDate = Date.parse(publication.body.data.updatedAt);
+    assert.ok(publicationDate >= beforePublication && publicationDate <= afterPublication);
+    assert.equal(Date.parse(publication.body.data.availability.updatedAt), availabilityDate);
     assert.equal((await request(app).get(path)).statusCode, 404);
     stored = await db.collection("providers").findOne({ _id: new ObjectId(providerId) });
     assert.equal(stored.isPublished, false);
     assert.equal(stored.availability.status, "busy");
+    assert.equal(stored.updatedAt.getTime(), publicationDate);
+    assert.equal(stored.availability.updatedAt.getTime(), availabilityDate);
 });
 
 test("concurrent creations yield one profile", async () => {
@@ -139,6 +177,95 @@ test("public pagination and visibility use eligible accounts before counting", a
         assert.equal((await request(app).get(`/api/providers/${second._id}`)).statusCode, 404);
     } finally {
         await db.collection("users").updateOne({ _id: userIds[1] }, { $set: { role: "PROVIDER" } });
+    }
+});
+
+test("combined filters paginate deterministically across equal creation timestamps", async () => {
+    const isolatedProfession = new ObjectId();
+    const owners = Array.from({ length: 10 }, () => new ObjectId());
+    const profiles = Array.from({ length: 10 }, () => new ObjectId());
+    const tied = new Date("2025-02-01T12:00:00.000Z");
+    const newer = new Date("2025-02-02T12:00:00.000Z");
+    const now = new Date();
+    const users = owners.map((id, index) => ({
+        _id: id, email: `${randomUUID()}@pagination-test.invalid`, passwordHash: "test-hash",
+        role: index === 9 ? "CLIENT" : "PROVIDER",
+        profile: { firstName: "Test", lastName: "User" },
+        isActive: index !== 5, createdAt: now, updatedAt: now
+    }));
+    const documents = profiles.map((id, index) => ({
+        _id: id, userId: owners[index], fullName: `Pagination ${index}`,
+        profession: { id: isolatedProfession, name: "Pagination Test" },
+        description: "Pagination fixture", contact: { phone: "+212600000101" },
+        location: { type: "Point", coordinates: [-7.58, 33.57] },
+        rating: index === 8 ? { average: null, count: 0 } : { average: 4.5, count: 1 },
+        availability: { status: index === 7 ? "busy" : "available", updatedAt: now },
+        isPublished: index !== 6, createdAt: index === 0 ? newer : tied, updatedAt: now
+    }));
+
+    try {
+        await db.collection("professions").insertOne({
+            _id: isolatedProfession, name: "Pagination Test", slug: `pagination-${randomUUID()}`,
+            isActive: true, createdAt: now
+        });
+        await db.collection("users").insertMany(users);
+        await db.collection("providers").insertMany(documents);
+
+        const expected = [
+            profiles[0].toHexString(),
+            ...profiles.slice(1, 5).map(id => id.toHexString()).sort().reverse()
+        ];
+        const received = [];
+        for (let page = 1; page <= 3; page++) {
+            const url = `/api/providers?professionId=${isolatedProfession}&availability=available&minRating=4&page=${page}&limit=2`;
+            const response = await request(app).get(url);
+            const repeated = await request(app).get(url);
+            assert.equal(response.statusCode, 200);
+            assert.deepEqual(response.body.pagination, { page, limit: 2, total: 5 });
+            assert.deepEqual(response.body.data.map(item => item._id), expected.slice((page - 1) * 2, page * 2));
+            assert.deepEqual(repeated.body, response.body);
+            received.push(...response.body.data.map(item => item._id));
+        }
+        assert.deepEqual(received, expected);
+        assert.equal(new Set(received).size, received.length);
+        const beyond = await request(app).get(`/api/providers?professionId=${isolatedProfession}&availability=available&minRating=4&page=4&limit=2`);
+        assert.deepEqual(beyond.body, { data: [], pagination: { page: 4, limit: 2, total: 5 } });
+    } finally {
+        assert.equal(db.databaseName, "local_services_integration_test");
+        await db.collection("providers").deleteMany({ _id: { $in: profiles } });
+        await db.collection("users").deleteMany({ _id: { $in: owners } });
+        await db.collection("professions").deleteOne({ _id: isolatedProfession });
+    }
+});
+
+test("nested updates preserve untouched fields and reject invalid partial objects", async () => {
+    const id = new ObjectId(providerId);
+    const path = `/api/providers/${id}`;
+    const before = await db.collection("providers").findOne({ _id: id });
+    const response = await request(app).patch(path).set("Authorization", auth(0)).send({
+        contact: { phone: "+212611111111" },
+        location: { type: "Point", coordinates: [-6.84, 34.02] },
+        address: { city: "Rabat", region: "Rabat-Salé-Kénitra" }
+    });
+    assert.equal(response.statusCode, 200);
+    const updated = await db.collection("providers").findOne({ _id: id });
+    assert.deepEqual(updated.contact, { ...before.contact, phone: "+212611111111" });
+    assert.deepEqual(updated.location, { type: "Point", coordinates: [-6.84, 34.02] });
+    assert.deepEqual(updated.address, { city: "Rabat", region: "Rabat-Salé-Kénitra" });
+    assert.deepEqual(updated.profession, before.profession);
+    assert.deepEqual(updated.rating, before.rating);
+    assert.deepEqual(updated.availability, before.availability);
+    assert.equal(updated.isPublished, before.isPublished);
+
+    for (const invalid of [
+        { contact: { phone: "+212622222222", extra: "forbidden" } },
+        { location: { type: "Point", coordinates: [-6.84, 34.02], extra: true } },
+        { address: { city: "Rabat" } }
+    ]) {
+        const rejected = await request(app).patch(path).set("Authorization", auth(0)).send(invalid);
+        assert.equal(rejected.statusCode, 400);
+        assert.equal(rejected.body.error.code, "VALIDATION_ERROR");
+        assert.deepEqual(await db.collection("providers").findOne({ _id: id }), updated);
     }
 });
 

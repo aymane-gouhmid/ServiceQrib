@@ -1,4 +1,4 @@
-const { test, before, after } = require("node:test");
+const { test, before, after, mock } = require("node:test");
 const assert = require("node:assert/strict");
 const { randomUUID, randomBytes } = require("node:crypto");
 const request = require("supertest");
@@ -51,6 +51,35 @@ test("inactive professions are filtered explicitly", async () => {
     assert.equal(response.statusCode, 200);
     assert.ok(response.body.data.some(p => p._id === ids[1].toString()));
     assert.ok(response.body.data.every(p => !p.isActive));
+});
+
+test("public professions returns an empty array when no profession matches", async () => {
+    const realCollection = db.collection.bind(db);
+    let observedFilter;
+    let observedSort;
+    const collectionMock = mock.method(db, "collection", name => {
+        if (name !== "professions") return realCollection(name);
+        return {
+            find(filter) {
+                observedFilter = filter;
+                return {
+                    project() { return this; },
+                    sort(sort) { observedSort = sort; return this; },
+                    async toArray() { return []; }
+                };
+            }
+        };
+    });
+
+    try {
+        const response = await request(app).get("/api/professions?active=false");
+        assert.equal(response.statusCode, 200);
+        assert.deepEqual(response.body, { data: [] });
+        assert.deepEqual(observedFilter, { isActive: false });
+        assert.deepEqual(observedSort, { name: 1, _id: 1 });
+    } finally {
+        collectionMock.mock.restore();
+    }
 });
 
 test("invalid, repeated and unknown filters are rejected", async () => {
