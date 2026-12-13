@@ -3,6 +3,8 @@ const cookieParser = require("cookie-parser");
 const healthRoutes = require("./routes/health.routes");
 const authRoutes = require("./routes/auth.routes");
 const userRoutes = require("./routes/user.routes");
+const professionRoutes = require("./routes/profession.routes");
+const providerRoutes = require("./routes/provider.routes");
 const errorHandler = require("./middleware/error.middleware");
 
 const app = express();
@@ -19,6 +21,8 @@ app.use(cookieParser());
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/professions", professionRoutes);
+app.use("/api/providers", providerRoutes);
 
 app.get("/", (req, res) => {
     res.status(200).json({
