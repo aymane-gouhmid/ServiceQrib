@@ -54,13 +54,35 @@ before(async () => {
 });
 
 test("administrative collections reject missing authentication and non-admin roles", async () => {
-    for (const route of ["/api/admin/reviews", "/api/admin/providers", "/api/admin/professions", "/api/admin/users"]) {
+    for (const route of ["/api/admin/reviews", "/api/admin/providers", "/api/admin/professions", "/api/admin/users", "/api/admin/dataset"]) {
         assert.equal((await request(app).get(route)).statusCode, 401);
         assert.equal((await request(app).get(route).set("Authorization", auth(1))).statusCode, 403);
         assert.equal((await request(app).get(route).set("Authorization", auth(2))).statusCode, 403);
     }
     for (const route of ["/api/admin/users?role=ROOT", "/api/admin/providers?status=other", "/api/admin/reviews?status=other", "/api/admin/professions?active=maybe"]) {
         assert.equal((await request(app).get(route).set("Authorization", auth(0))).statusCode, 400);
+    }
+});
+
+test("dataset quality indicators are admin-only and reflect stored data", async () => {
+    const route = "/api/admin/dataset";
+    assert.equal((await request(app).get(route)).statusCode, 401);
+    assert.equal((await request(app).get(route).set("Authorization", auth(1))).statusCode, 403);
+    const before = await request(app).get(route).set("Authorization", auth(0));
+    assert.equal(before.statusCode, 200);
+    const fixtureId = new ObjectId();
+    const label = `Fixture ${randomUUID()}`;
+    try {
+        // An intentionally malformed test-only document exercises the quality audit.
+        await db.collection("providers").insertOne({ _id: fixtureId, address: { city: label }, profession: { name: label } }, { bypassDocumentValidation: true });
+        const response = await request(app).get(route).set("Authorization", auth(0));
+        assert.equal(response.statusCode, 200);
+        assert.equal(response.body.data.providers, before.body.data.providers + 1);
+        assert.equal(response.body.data.invalidCoordinates, before.body.data.invalidCoordinates + 1);
+        assert.deepEqual(response.body.data.cities.find(item => item.name === label), { name: label, count: 1 });
+        assert.deepEqual(response.body.data.professions.find(item => item.name === label), { name: label, count: 1 });
+    } finally {
+        await db.collection("providers").deleteOne({ _id: fixtureId });
     }
 });
 

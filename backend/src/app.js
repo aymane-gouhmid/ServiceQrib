@@ -10,6 +10,7 @@ const adminReviewRoutes = require("./routes/admin-review.routes");
 const adminProfessionRoutes = require("./routes/admin-profession.routes");
 const adminProviderRoutes = require("./routes/admin-provider.routes");
 const adminUserRoutes = require("./routes/admin-user.routes");
+const adminDatasetRoutes = require("./routes/admin-dataset.routes");
 const { authenticate } = require("./middleware/auth.middleware");
 const { authorize } = require("./middleware/rbac.middleware");
 const errorHandler = require("./middleware/error.middleware");
@@ -35,6 +36,7 @@ app.use("/api/admin/reviews", authenticate, authorize("ADMIN"), adminReviewRoute
 app.use("/api/admin/professions", authenticate, authorize("ADMIN"), adminProfessionRoutes);
 app.use("/api/admin/providers", authenticate, authorize("ADMIN"), adminProviderRoutes);
 app.use("/api/admin/users", authenticate, authorize("ADMIN"), adminUserRoutes);
+app.use("/api/admin/dataset", authenticate, authorize("ADMIN"), adminDatasetRoutes);
 
 app.get("/", (req, res) => {
     res.status(200).json({
