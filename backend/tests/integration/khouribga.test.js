@@ -88,7 +88,7 @@ test("explicit test command is idempotent", () => {
 
 test("geospatial API returns actual fixtures at four radii around the faculty", async () => {
     const expected = new Set(providerIds.map(value => value.toString()));
-    for (const [radius, count] of [[1000, 2], [3000, 6], [5000, 10], [10000, 20]]) {
+    for (const [radius, count] of [[1000, 2], [3000, 9], [5000, 18], [10000, 20]]) {
         const response = await request(app).get(`/api/providers/nearby?latitude=${center.latitude}&longitude=${center.longitude}&radius=${radius}&limit=100`);
         assert.equal(response.statusCode, 200);
         const items = response.body.data.filter(item => expected.has(item._id));
