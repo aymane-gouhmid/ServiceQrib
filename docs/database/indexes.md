@@ -1,6 +1,6 @@
 # Documentation des index MongoDB — ServiceQrib
 
-**Feature 06 :** l'index unique `idx_professions_name_unique` sur `name`, collation `fr` de force 2, est ajouté aux définitions afin de garantir l'unicité insensible à la casse. Il porte le total cible à 17 index après migration ; la base de développement de référence en conserve 16 tant que la migration n'est pas autorisée. Pré-vérification, procédure et limites : [Avis et administration](../development/reviews-administration.md). Les chiffres v0.4 des sections historiques ci-dessous décrivent l'état avant cette évolution.
+**Feature 06 :** l'index unique `idx_professions_name_unique` sur `name`, collation `fr` de force 2, garantit l'unicité insensible à la casse. La migration autorisée du 14 décembre 2026 a porté la base de développement locale à 17 index. Pré-vérification, procédure et limites : [Avis et administration](../development/reviews-administration.md). Les chiffres v0.4 des sections historiques ci-dessous décrivent l'état avant cette évolution.
 
 ## 1. Introduction
 
@@ -646,7 +646,7 @@ Les index peuvent être consultés dans MongoDB Compass en suivant les étapes s
 4. Ouvrir l'onglet Indexes.
 5. Vérifier le nom, les champs, le type et les propriétés de chaque index.
 
-Les 16 index de la référence v0.6.0 et les 17 index de la base de tests après migration ont été vérifiés séparément.
+Les 16 index de la référence v0.6.0 et les 17 index de la base de développement après migration ont été vérifiés séparément ; les tests utilisent une base dédiée.
 
 ## 12. Analyse des performances
 

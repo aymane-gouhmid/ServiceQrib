@@ -1,6 +1,6 @@
 # ServiceQrib
 
-La Feature 06 — avis et administration — est en préparation pour v0.7.0 : consulter [sa documentation technique](docs/development/reviews-administration.md), notamment la migration d'index à autoriser séparément.
+La Feature 06 — avis et administration — est en préparation pour v0.7.0 : consulter [sa documentation technique](docs/development/reviews-administration.md), notamment le bilan de la migration d'index locale.
 
 **Marketplace géolocalisée de services de proximité**
 
@@ -294,10 +294,10 @@ La validation utilise les paramètres `validationLevel: strict` et `validationAc
 
 ### 7.3. Indexation
 
-La base de développement de référence comporte 16 index. Après migration autorisée de la Feature 06, elle comportera 17 index :
+La base de développement locale comporte 17 index après la migration autorisée de la Feature 06 du 14 décembre 2026 :
 
 - 5 index automatiques sur `_id`.
-- 12 index personnalisés après migration.
+- 12 index personnalisés.
 - 1 index géospatial `2dsphere`, inclus dans les index personnalisés.
 
 Les index personnalisés comprennent des index uniques, simples, composés et géospatiaux.
