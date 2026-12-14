@@ -14,7 +14,6 @@ import {
   Search,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
   Wrench,
 } from "lucide-react";
 import { api, message, query } from "../services/api";
@@ -37,7 +36,21 @@ const places = [
   ["Fès", 34.0331, -5.0003],
   ["Tanger", 35.7595, -5.834],
   ["Agadir", 30.4278, -9.5981],
+  ["Khouribga", 32.8811, -6.9063],
 ];
+// Asset availability only; the actual categories and names come from the API.
+const illustratedProfessions = new Set([
+  "plombier",
+  "electricien",
+  "menuisier",
+  "peintre",
+  "macon",
+  "jardinier",
+  "serrurier",
+  "technicien-informatique",
+  "reparateur-electromenager",
+  "technicien-climatisation",
+]);
 function useGet(path, authenticated = false) {
   const [state, setState] = useState({ loading: true, data: null, error: "" });
   useEffect(() => {
@@ -64,11 +77,32 @@ function locate(onSuccess, onError) {
   navigator.geolocation.getCurrentPosition(
     (position) =>
       onSuccess([position.coords.latitude, position.coords.longitude]),
-    () =>
+    (error) => {
+      const explanations = {
+        1: "Accès à la position refusé.",
+        2: "Position indisponible.",
+        3: "La demande de position a expiré.",
+      };
       onError(
-        "Position indisponible ou accès refusé. Vous pouvez choisir un lieu sur la carte.",
-      ),
+        `${explanations[error.code] || "Position indisponible."} Vous pouvez choisir un lieu sur la carte.`,
+      );
+    },
     { timeout: 12000 },
+  );
+}
+
+function EditorialImage({ name }) {
+  return (
+    <figure className="editorial-image">
+      <img
+        src={`/images/illustrations/${name}.webp`}
+        alt=""
+        width="1000"
+        height="563"
+        loading="lazy"
+      />
+      <figcaption>Image illustrative générée par IA</figcaption>
+    </figure>
   );
 }
 
@@ -141,10 +175,17 @@ export function Home() {
                 aria-label="Utiliser ma position"
                 title="Utiliser ma position"
                 onClick={() =>
-                  locate((p) => {
-                    setPosition(p);
-                    setError("Position sélectionnée.");
-                  }, setError)
+                  locate(
+                    (p) => {
+                      setPosition(p);
+                      setPlace("");
+                      setError("Position sélectionnée.");
+                    },
+                    (reason) => {
+                      setPosition(null);
+                      setError(reason);
+                    },
+                  )
                 }
               >
                 <LocateFixed size={19} />
@@ -163,36 +204,18 @@ export function Home() {
               </span>
             </div>
           </div>
-          <div className="hero-art" aria-hidden="true">
-            <div className="art-grid" />
-            <div className="art-circle circle-one" />
-            <div className="art-circle circle-two" />
-            <div className="art-map">
-              <div className="map-road road-one" />
-              <div className="map-road road-two" />
-              <div className="map-road road-three" />
-              <span className="art-pin pin-one">
-                <Wrench size={21} />
-              </span>
-              <span className="art-pin pin-two">
-                <Sparkles size={18} />
-              </span>
-              <span className="art-pin pin-three">
-                <MapPin size={22} />
-              </span>
-              <span className="art-center">
-                <span />
-              </span>
-            </div>
-            <div className="art-note">
-              <span className="note-icon">
-                <MapPin size={20} />
-              </span>
-              <span>
-                <strong>Tout près de vous</strong>
-                <small>Les bons contacts, au bon endroit</small>
-              </span>
-            </div>
+          <div className="hero-art">
+            <img
+              className="hero-photo"
+              src="/images/hero/proximite.webp"
+              width="1280"
+              height="720"
+              fetchPriority="high"
+              alt="Illustration : un professionnel et un habitant se rencontrent à domicile"
+            />
+            <span className="hero-photo-caption">
+              Image illustrative générée par IA
+            </span>
           </div>
         </div>
       </section>
@@ -210,15 +233,26 @@ export function Home() {
         {professions.loading && <p>Chargement des services…</p>}
         <Notice kind="error">{professions.error}</Notice>
         <div className="category-grid">
-          {professions.data?.data.slice(0, 6).map((p, i) => (
+          {professions.data?.data.map((p, i) => (
             <Link
               className="category-card"
               key={p._id}
               to={`/search?professionId=${p._id}`}
             >
-              <span className={`category-icon category-${i % 3}`}>
-                <Wrench size={21} />
-              </span>
+              {illustratedProfessions.has(p.slug) ? (
+                <img
+                  className="category-photo"
+                  src={`/images/professions/${p.slug}.webp`}
+                  alt=""
+                  width="640"
+                  height="640"
+                  loading="lazy"
+                />
+              ) : (
+                <span className={`category-icon category-${i % 3}`}>
+                  <Wrench size={21} />
+                </span>
+              )}
               <strong>{p.name}</strong>
               <span>
                 Découvrir <ArrowRight size={15} />
@@ -226,6 +260,9 @@ export function Home() {
             </Link>
           ))}
         </div>
+        <p className="demo-note">
+          Images des métiers illustratives, générées par IA.
+        </p>
       </section>
       <section className="section soft-section">
         <div className="shell">
@@ -252,6 +289,20 @@ export function Home() {
           <p className="demo-note">
             Les profils affichés proviennent de données de démonstration.
           </p>
+        </div>
+      </section>
+      <section className="section shell proximity-section">
+        <EditorialImage name="proximite" />
+        <div>
+          <span className="eyebrow">PRÈS DE CHEZ VOUS</span>
+          <h2>Un service de proximité, à votre rythme.</h2>
+          <p>
+            Choisissez une position et un rayon pour découvrir les
+            professionnels disponibles autour de vous.
+          </p>
+          <Link className="button button-primary" to="/search">
+            Explorer la carte <ArrowRight size={17} />
+          </Link>
         </div>
       </section>
       <section id="comment-ca-marche" className="section shell">
@@ -293,6 +344,7 @@ export function Home() {
             </article>
           ))}
         </div>
+        <EditorialImage name="comment-ca-marche" />
       </section>
       <section className="shell join-section">
         <div>
@@ -306,6 +358,7 @@ export function Home() {
         <Link className="button button-white" to="/register">
           Rejoindre ServiceQrib <ArrowRight size={18} />
         </Link>
+        <EditorialImage name="devenir-prestataire" />
       </section>
     </>
   );
@@ -331,6 +384,7 @@ export function SearchPage() {
       : null,
   );
   const [view, setView] = useState("list"),
+    [filtersOpen, setFiltersOpen] = useState(true),
     [error, setError] = useState(""),
     [activeId, setActiveId] = useState(null),
     [recenterVersion, setRecenterVersion] = useState(0);
@@ -386,7 +440,20 @@ export function SearchPage() {
         title="Trouvez le bon professionnel"
         description="Recherchez parmi les profils disponibles et choisissez en toute simplicité."
       />
-      <div className="search-toolbar">
+      <button
+        className="button button-outline filter-toggle"
+        type="button"
+        aria-expanded={filtersOpen}
+        aria-controls="search-filters"
+        onClick={() => setFiltersOpen(!filtersOpen)}
+      >
+        <SlidersHorizontal size={16} />{" "}
+        {filtersOpen ? "Masquer les filtres" : "Afficher les filtres"}
+      </button>
+      <div
+        id="search-filters"
+        className={`search-toolbar${filtersOpen ? "" : " is-collapsed"}`}
+      >
         <label>
           Service
           <select

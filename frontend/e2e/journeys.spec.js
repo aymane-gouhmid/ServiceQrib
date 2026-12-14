@@ -2,12 +2,17 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createRequire } from "node:module";
 import { randomBytes, randomUUID, createHash } from "node:crypto";
+import { mkdir } from "node:fs/promises";
+import path from "node:path";
 
 const backendRequire = createRequire(
   new URL("../../backend/package.json", import.meta.url),
 );
 const { MongoClient, ObjectId } = backendRequire("mongodb");
 const argon2 = backendRequire("argon2");
+const { addKhouribga, id: khouribgaId } = backendRequire(
+  "../database/scripts/seed-khouribga.js",
+);
 const uri = "mongodb://127.0.0.1:27017";
 const databaseName = "local_services_integration_test";
 const runId = randomUUID();
@@ -118,8 +123,17 @@ async function noHorizontalOverflow(page) {
 async function acceptNextDialog(page) {
   page.once("dialog", (dialog) => dialog.accept());
 }
+async function visualCheck(page, width, name) {
+  const directory = process.env.SERVICEQRIB_VISUAL_DIR;
+  if (!directory || ![320, 1440].includes(width)) return;
+  await mkdir(directory, { recursive: true });
+  await page.screenshot({
+    path: path.join(directory, `${width}-${name}.png`),
+    animations: "disabled",
+  });
+}
 
-for (const width of [360, 390, 768, 1024, 1440]) {
+for (const width of [320, 360, 390, 768, 1024, 1440, 1920]) {
   test(`parcours réels CLIENT, PROVIDER et ADMIN à ${width} px`, async ({
     browser,
   }) => {
@@ -134,28 +148,59 @@ for (const width of [360, 390, 768, 1024, 1440]) {
     for (const page of [clientPage, providerPage, adminPage])
       page.on("pageerror", (error) => errors.push(error.message));
     try {
+      await clientPage.goto("/");
+      await expect(
+        clientPage.getByRole("heading", { name: /Les bons services/ }),
+      ).toBeVisible();
+      await visualCheck(clientPage, width, "accueil");
+      await clientPage.goto("/login");
+      await expect(
+        clientPage.getByRole("heading", { name: "Se connecter" }),
+      ).toBeVisible();
+      await visualCheck(clientPage, width, "connexion");
+      await clientPage.goto("/register");
+      await expect(
+        clientPage.getByRole("heading", { name: "Créer un compte" }),
+      ).toBeVisible();
+      await visualCheck(clientPage, width, "inscription");
       await clientPage.goto("/search");
       await expect(
         clientPage.getByRole("heading", {
           name: "Trouvez le bon professionnel",
         }),
       ).toBeVisible();
-      if (width <= 700)
+      await visualCheck(clientPage, width, "recherche-liste");
+      if (width <= 700) {
+        await clientPage
+          .getByRole("button", { name: "Masquer les filtres" })
+          .click();
+        await expect(clientPage.getByLabel("Note minimale")).toBeHidden();
+        await clientPage
+          .getByRole("button", { name: "Afficher les filtres" })
+          .click();
+        await expect(clientPage.getByLabel("Note minimale")).toBeVisible();
         await clientPage
           .getByRole("button", { name: "Carte", exact: true })
           .click();
+      }
       await expect(clientPage.locator(".map-container")).toBeVisible();
+      await visualCheck(clientPage, width, "recherche");
       await noHorizontalOverflow(clientPage);
       await login(clientPage, "CLIENT");
       await expect(
         clientPage.getByRole("heading", { name: "Mon compte" }),
       ).toBeVisible();
+      await visualCheck(clientPage, width, "client");
       await clientPage.getByLabel("Prénom").fill("Essai");
       await clientPage.getByRole("button", { name: "Enregistrer" }).click();
       await expect(
         clientPage.getByText("Vos informations ont été enregistrées."),
       ).toBeVisible();
       await clientPage.goto(`/providers/${providerId}`);
+      await expect(
+        clientPage.getByRole("heading", { name: `Prestataire ${runId}` }),
+      ).toBeVisible();
+      await visualCheck(clientPage, width, "fiche");
       await clientPage.getByLabel("Commentaire").fill(`Avis E2E ${width}`);
       await clientPage
         .getByRole("button", { name: "Envoyer mon avis" })
@@ -169,6 +214,12 @@ for (const width of [360, 390, 768, 1024, 1440]) {
       await noHorizontalOverflow(clientPage);
 
       await login(providerPage, "PROVIDER");
+      await expect(
+        providerPage.getByRole("heading", {
+          name: "Bonjour, bienvenue dans votre espace",
+        }),
+      ).toBeVisible();
+      await visualCheck(providerPage, width, "prestataire");
       await providerPage.goto("/provider/profile");
       await expect(providerPage.getByLabel("Nom professionnel")).toHaveValue(
         `Prestataire ${runId}`,
@@ -192,6 +243,12 @@ for (const width of [360, 390, 768, 1024, 1440]) {
       await noHorizontalOverflow(providerPage);
 
       await login(adminPage, "ADMIN");
+      await expect(
+        adminPage.getByRole("heading", { name: "Qualité du jeu de données" }),
+      ).toBeVisible();
+      await expect(adminPage.getByText(/coordonnées invalides/)).toBeVisible();
+      await visualCheck(adminPage, width, "administration");
+      await noHorizontalOverflow(adminPage);
       await adminPage.goto("/admin/providers");
       const providerRow = adminPage
         .getByRole("row")
@@ -273,6 +330,70 @@ for (const width of [360, 390, 768, 1024, 1440]) {
     }
   });
 }
+
+test("géolocalisation simulée à la faculté et refus de permission", async ({
+  browser,
+}) => {
+  const ids = Array.from({ length: 20 }, (_, index) =>
+    khouribgaId("user", index),
+  );
+  const profiles = Array.from({ length: 20 }, (_, index) =>
+    khouribgaId("provider", index),
+  );
+  expect(
+    await db.collection("users").countDocuments({ _id: { $in: ids } }),
+  ).toBe(0);
+  expect(
+    await db.collection("providers").countDocuments({ _id: { $in: profiles } }),
+  ).toBe(0);
+  let inserted = false,
+    allowed,
+    denied;
+  try {
+    expect(await addKhouribga(client)).toBe(20);
+    inserted = true;
+    allowed = await browser.newContext({
+      permissions: ["geolocation"],
+      geolocation: { latitude: 32.87008, longitude: -6.90407 },
+    });
+    const page = await allowed.newPage();
+    await page.goto("/search");
+    const nearby = page.waitForResponse(
+      (response) =>
+        response.url().includes("/api/providers/nearby?") &&
+        response.status() === 200,
+    );
+    await page.getByRole("button", { name: "Utiliser ma position" }).click();
+    const response = await nearby;
+    const body = await response.json();
+    expect(body.pagination.total).toBe(20);
+    expect(new URL(response.url()).searchParams.get("radius")).toBe("10000");
+    await expect(
+      page.getByRole("heading", { name: "20 résultats" }),
+    ).toBeVisible();
+    denied = await browser.newContext({ permissions: [] });
+    const deniedPage = await denied.newPage();
+    await deniedPage.goto("/search");
+    await deniedPage
+      .getByRole("button", { name: "Utiliser ma position" })
+      .click();
+    await expect(deniedPage.getByRole("alert")).toContainText(
+      "Accès à la position refusé",
+    );
+  } finally {
+    if (allowed) await allowed.close();
+    if (denied) await denied.close();
+    if (inserted) {
+      await db
+        .collection("providers")
+        .deleteMany({ _id: { $in: profiles }, userId: { $in: ids } });
+      await db.collection("users").deleteMany({
+        _id: { $in: ids },
+        email: /^khouribga\.provider\d\d@serviceqrib\.test$/,
+      });
+    }
+  }
+});
 
 test("rotations simultanées entre onglets et changement de compte", async ({
   browser,
