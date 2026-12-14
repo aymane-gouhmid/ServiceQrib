@@ -112,7 +112,11 @@ export default function ProviderMap({
       />
       {center && (
         <>
-          <Marker position={center} icon={positionIcon}>
+          <Marker
+            position={center}
+            icon={positionIcon}
+            title="Position sélectionnée"
+          >
             <Popup>Position sélectionnée</Popup>
           </Marker>
           {radius && (
@@ -131,6 +135,7 @@ export default function ProviderMap({
             key={p._id}
             position={toLeaflet(p.location.coordinates)}
             icon={activeId === p._id ? activeIcon : providerIcon}
+            title={`Profil de ${p.fullName}`}
             eventHandlers={{
               mouseover: () => onActive?.(p._id),
               mouseout: () => onActive?.(null),

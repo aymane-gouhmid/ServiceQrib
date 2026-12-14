@@ -44,9 +44,12 @@ function useGet(path, authenticated = false) {
     if (!path) return;
     const controller = new AbortController();
     api(path, { authenticated, signal: controller.signal })
-      .then((data) => setState({ loading: false, data, error: "" }))
+      .then((data) => {
+        if (!controller.signal.aborted)
+          setState({ loading: false, data, error: "" });
+      })
       .catch((error) => {
-        if (error.name !== "AbortError")
+        if (!controller.signal.aborted && error.name !== "AbortError")
           setState({ loading: false, data: null, error: message(error) });
       });
     return () => controller.abort();
@@ -347,9 +350,12 @@ export function SearchPage() {
     const controller = new AbortController();
     setResult((previous) => ({ ...previous, loading: true, error: "" }));
     api(path, { signal: controller.signal })
-      .then((data) => setResult({ loading: false, data, error: "" }))
+      .then((data) => {
+        if (!controller.signal.aborted)
+          setResult({ loading: false, data, error: "" });
+      })
       .catch((e) => {
-        if (e.name !== "AbortError")
+        if (!controller.signal.aborted && e.name !== "AbortError")
           setResult({ loading: false, data: null, error: message(e) });
       });
     return () => controller.abort();

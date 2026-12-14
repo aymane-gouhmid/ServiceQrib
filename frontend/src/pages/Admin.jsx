@@ -105,6 +105,14 @@ function Professions() {
   async function save(event) {
     event.preventDefault();
     const f = new FormData(event.currentTarget);
+    if (
+      !window.confirm(
+        editing?._id
+          ? "Modifier cette profession ?"
+          : "Créer cette profession ?",
+      )
+    )
+      return;
     try {
       await mutate(
         editing?._id
@@ -583,6 +591,14 @@ function Providers() {
     ),
     professions = useAdminList("/admin/professions");
   async function save(body) {
+    if (
+      !window.confirm(
+        editing._id
+          ? "Modifier ce profil professionnel ?"
+          : "Créer ce profil professionnel ?",
+      )
+    )
+      return;
     try {
       await mutate(
         editing._id ? `/admin/providers/${editing._id}` : "/admin/providers",

@@ -151,6 +151,7 @@ describe("parcours métier", () => {
     );
   });
   it("creates a profession and reports conflicts", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
     mock.api.mockImplementation(async (path, options) =>
       options?.method ? Promise.reject({ status: 409 }) : { data: [] },
     );

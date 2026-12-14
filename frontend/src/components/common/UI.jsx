@@ -15,7 +15,7 @@ export const reviewStatus = {
 };
 export function Brand() {
   return (
-    <Link className="brand" to="/" aria-label="ServiceQrib, accueil">
+    <Link className="brand" to="/">
       <span className="brand-mark">
         <MapPin size={21} strokeWidth={2.4} />
       </span>

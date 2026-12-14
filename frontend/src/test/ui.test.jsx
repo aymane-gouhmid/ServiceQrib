@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import {
+  act,
+  render,
+  screen,
+  waitFor,
+  fireEvent,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ProviderCard, Pagination } from "../components/common/UI";
 import { toLeaflet } from "../components/map/ProviderMap";
@@ -63,5 +69,48 @@ describe("interface de recherche", () => {
     expect(screen.getByText("Page 1 sur 3")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Suivant"));
     expect(change).toHaveBeenCalledWith(2);
+  });
+  it("shows network failures instead of inventing results", async () => {
+    api.mockImplementation(async (path) => {
+      if (path.startsWith("/professions")) return { data: [] };
+      throw new Error("offline");
+    });
+    render(
+      <MemoryRouter>
+        <SearchPage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Erreur réseau");
+    expect(screen.queryByText("Aucun résultat")).not.toBeInTheDocument();
+  });
+  it("ignores an obsolete response after filters change", async () => {
+    const pending = [];
+    api.mockImplementation((path) =>
+      path.startsWith("/professions")
+        ? Promise.resolve({ data: [] })
+        : new Promise((resolve) => pending.push(resolve)),
+    );
+    render(
+      <MemoryRouter>
+        <SearchPage />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(pending).toHaveLength(1));
+    fireEvent.change(screen.getByLabelText("Note minimale"), {
+      target: { value: "4" },
+    });
+    await waitFor(() => expect(pending).toHaveLength(2));
+    await act(async () =>
+      pending[1]({ data: [], pagination: { page: 1, limit: 9, total: 1 } }),
+    );
+    expect(
+      screen.getByRole("heading", { name: "1 résultat" }),
+    ).toBeInTheDocument();
+    await act(async () =>
+      pending[0]({ data: [], pagination: { page: 1, limit: 9, total: 99 } }),
+    );
+    expect(
+      screen.queryByRole("heading", { name: "99 résultats" }),
+    ).not.toBeInTheDocument();
   });
 });

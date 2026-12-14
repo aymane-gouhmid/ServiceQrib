@@ -32,6 +32,11 @@ export class ApiError extends Error {
     this.details = details;
   }
 }
+function withSessionLock(operation) {
+  return navigator.locks
+    ? navigator.locks.request("serviceqrib-refresh", operation)
+    : operation();
+}
 async function raw(
   path,
   { method = "GET", body, headers = {}, signal, csrf = false } = {},
@@ -61,24 +66,20 @@ async function raw(
     );
   return result;
 }
+async function rotateSession() {
+  if (!csrfCookie()) throw new ApiError(401, "SESSION_EXPIRED");
+  const previousUserId = sessionUserId;
+  const result = await raw("/auth/refresh", { method: "POST", csrf: true });
+  if (previousUserId && result.data.user._id !== previousUserId)
+    throw new ApiError(401, "SESSION_CHANGED");
+  sessionUserId = result.data.user._id;
+  setToken(result.data.accessToken);
+  onSession(result.data.user);
+  return result.data;
+}
 export async function refresh() {
   if (!refreshPromise) {
-    const operation = async () => {
-      if (!csrfCookie()) throw new ApiError(401, "SESSION_EXPIRED");
-      const previousUserId = sessionUserId;
-      const result = await raw("/auth/refresh", { method: "POST", csrf: true });
-      if (previousUserId && result.data.user._id !== previousUserId)
-        throw new ApiError(401, "SESSION_CHANGED");
-      sessionUserId = result.data.user._id;
-      setToken(result.data.accessToken);
-      onSession(result.data.user);
-      return result.data;
-    };
-    refreshPromise = (
-      navigator.locks
-        ? navigator.locks.request("serviceqrib-refresh", operation)
-        : operation()
-    )
+    refreshPromise = withSessionLock(rotateSession)
       .catch((error) => {
         setToken(null);
         onSession(null);
@@ -119,26 +120,34 @@ export async function api(path, options = {}) {
 }
 export const authApi = {
   async login(body) {
-    const result = await raw("/auth/login", { method: "POST", body });
-    sessionUserId = result.data.user._id;
-    setToken(result.data.accessToken);
-    onSession(result.data.user);
-    notifyIdentityChange();
-    return result.data;
+    return withSessionLock(async () => {
+      const result = await raw("/auth/login", { method: "POST", body });
+      sessionUserId = result.data.user._id;
+      setToken(result.data.accessToken);
+      onSession(result.data.user);
+      notifyIdentityChange();
+      return result.data;
+    });
   },
   async register(body) {
-    await raw("/auth/register", { method: "POST", body });
-    setToken(null);
-    const result = await refresh();
-    notifyIdentityChange();
-    return result;
+    return withSessionLock(async () => {
+      await raw("/auth/register", { method: "POST", body });
+      setToken(null);
+      try {
+        const result = await rotateSession();
+        notifyIdentityChange();
+        return result;
+      } catch (error) {
+        setToken(null);
+        onSession(null);
+        throw error;
+      }
+    });
   },
   async logout() {
     const operation = () => raw("/auth/logout", { method: "POST", csrf: true });
     try {
-      await (navigator.locks
-        ? navigator.locks.request("serviceqrib-refresh", operation)
-        : operation());
+      await withSessionLock(operation);
     } finally {
       setToken(null);
       onSession(null);
