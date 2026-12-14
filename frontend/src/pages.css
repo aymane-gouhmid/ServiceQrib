@@ -301,7 +301,7 @@ textarea {
   line-height: 1.6;
 }
 .auth-art span { padding: 15px 22px; border-radius: 12px; background: #064e3b; }
-.auth-art small { display: block; font-size: 10px; }
+.auth-art small { display: block; font-size: 10px; color: #fff; }
 .auth-art strong {
   font-size: 30px;
 }
