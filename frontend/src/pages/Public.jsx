@@ -12,7 +12,6 @@ import {
   LocateFixed,
   MapPin,
   Search,
-  ShieldCheck,
   SlidersHorizontal,
   Wrench,
 } from "lucide-react";
@@ -287,7 +286,7 @@ export function Home() {
             <p>Aucun profil disponible pour le moment.</p>
           )}
           <p className="demo-note">
-            Les profils affichés proviennent de données de démonstration.
+            Des profils fictifs peuvent figurer parmi les données de démonstration.
           </p>
         </div>
       </section>
@@ -554,7 +553,7 @@ export function SearchPage() {
                 ? "Recherche…"
                 : `${result.data?.pagination.total ?? 0} résultat${result.data?.pagination.total === 1 ? "" : "s"}`}
             </h2>
-            <span>Profils de démonstration</span>
+            <span>Des profils fictifs peuvent être présents</span>
           </div>
           {!result.loading && !result.error && selected.length === 0 && (
             <div className="empty-state">
@@ -769,7 +768,7 @@ export function ProviderDetail() {
               </a>
             )}
             <div className="trust-note">
-              <ShieldCheck size={18} /> Profil issu de données de démonstration.
+              Des profils fictifs peuvent figurer dans les données de démonstration.
             </div>
           </div>
           <div className="detail-map">
