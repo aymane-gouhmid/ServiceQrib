@@ -12,6 +12,9 @@ router.get("/", async (req, res, next) => {
 router.get("/nearby", async (req, res, next) => {
     try { res.json(await service.nearby(req.query)); } catch (error) { next(error); }
 });
+router.get("/me", ...owner, async (req, res, next) => {
+    try { res.json({ data: await service.own(req.auth.userId) }); } catch (error) { next(error); }
+});
 router.get("/:id/reviews", async (req, res, next) => {
     try { res.json(await reviews.listPublic(req.params.id, req.query)); } catch (error) { next(error); }
 });

@@ -6,6 +6,13 @@ Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) 
 
 ## [Unreleased]
 
+### Feature 07 — Interface web
+
+- Interface React/Vite en français, recherche géographique Leaflet et espaces client, prestataire et administrateur.
+- Session en mémoire avec rotation CSRF same-origin et coordination des onglets compatibles.
+- Endpoints personnels de modification du profil, lecture du profil prestataire et consultation des avis.
+- Tests frontend, intégration CI, documentation et préparation des métadonnées v0.8.0.
+
 ### Feature 06 — Avis et administration
 
 - Avis clients, lecture publique, modération et suppression avec recalcul transactionnel des notes.

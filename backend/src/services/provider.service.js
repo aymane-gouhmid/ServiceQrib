@@ -113,6 +113,12 @@ async function detail(rawId) {
     return item;
 }
 
+async function own(userId) {
+    const item = await getDB().collection("providers").findOne({ userId }, { projection });
+    if (!item) throw createAppError("NOT_FOUND", 404, "Resource not found");
+    return item;
+}
+
 async function update(userId, rawId, body, mode, admin = false) {
     const id = validate.id(rawId);
     let fields;
@@ -146,4 +152,4 @@ async function update(userId, rawId, body, mode, admin = false) {
     });
 }
 
-module.exports = { create, list, nearby, detail, update, transaction, projection };
+module.exports = { create, list, nearby, detail, own, update, transaction, projection };

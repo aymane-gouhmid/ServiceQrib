@@ -1,13 +1,13 @@
 # ServiceQrib
 
-La Feature 06 — avis et administration — est en préparation pour v0.7.0 : consulter [sa documentation technique](docs/development/reviews-administration.md), notamment le bilan de la migration d'index locale.
+La Feature 07 prépare l'interface web v0.8.0 : consulter [sa documentation technique](docs/development/frontend.md) et le [bilan des avis et de l'administration](docs/development/reviews-administration.md).
 
 **Marketplace géolocalisée de services de proximité**
 
 ![Version](https://img.shields.io/badge/version-0.7.0--dev-blue)
 ![Node.js](https://img.shields.io/badge/Node.js-24-339933)
 ![MongoDB](https://img.shields.io/badge/MongoDB-9.0.4-47A248)
-![Tests](https://img.shields.io/badge/tests-197%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/backend%20tests-200%20passed-brightgreen)
 ![Backend CI](https://github.com/aymane-gouhmid/ServiceQrib/actions/workflows/backend-ci.yml/badge.svg)
 
 ## 1. Présentation du projet
@@ -118,7 +118,7 @@ ServiceQrib/
 | `database/scripts/` | Initialisation, indexation et peuplement de la base |
 | `.github/workflows/` | Configuration de l'intégration continue |
 | `docs/` | Documentation technique |
-| `frontend/` | Future interface utilisateur |
+| `frontend/` | Application React, carte Leaflet et espaces utilisateurs |
 
 ## 5. Prérequis
 
@@ -531,10 +531,10 @@ npm run test:all
 | Sécurité des scripts | 5 |
 | Tests unitaires JWT, sécurité, prestataires, géospatial et avis | 41 |
 | Tests d'intégration authentification | 63 |
-| Tests d'intégration professions, prestataires, géospatial, avis et administration | 48 |
-| **Total** | **197** |
+| Tests d'intégration professions, prestataires, géospatial, avis, administration et espaces personnels | 51 |
+| **Total backend** | **200** |
 
-Dernière validation locale : **197 tests réussis sur 197, aucun échec.**
+Dernière validation locale : **200 tests backend, 21 tests frontend et 10 scénarios Playwright réussis**. Le frontend se lance depuis `frontend` avec `npm ci` puis `npm run dev`, sur `http://localhost:3000`, avec le backend lancé séparément. Les commandes sont décrites dans [le guide frontend](docs/development/frontend.md).
 
 Le taux de réussite des tests ne constitue pas une mesure de couverture du code.
 
@@ -621,7 +621,8 @@ La gestion des versions repose sur :
 | v0.4.0 | Authentication & Authorization | Tag de référence |
 | v0.5.0 | Service Provider Management | Tag de référence |
 | v0.6.0 | Geospatial Search | Tag de référence |
-| v0.7.0 | Reviews & Administration | En préparation |
+| v0.7.0 | Reviews & Administration | Tag de référence |
+| v0.8.0 | Frontend Development | En préparation |
 
 La version v0.3.0 regroupe les fondations de la base de données MongoDB, les fonctionnalités géospatiales, les données fictives, les tests d'intégration et la documentation technique.
 
@@ -688,9 +689,9 @@ La version v0.3.0 a été publiée le 12 décembre 2026 après la fusion de la P
 
 - [x] Gestion des profils prestataires et catalogue public (Feature 04).
 - [x] API de recherche géospatiale.
-- [ ] Gestion des avis et évaluations.
-- [ ] Développement du frontend React.
-- [ ] Intégration de la cartographie Leaflet.
+- [x] Gestion des avis et évaluations.
+- [x] Développement du frontend React.
+- [x] Intégration de la cartographie Leaflet.
 - [ ] Tests fonctionnels et validation finale.
 
 ## 15. Auteur
