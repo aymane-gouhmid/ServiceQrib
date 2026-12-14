@@ -50,6 +50,7 @@ async function authenticate(req, res, next) {
             !user ||
             !user.isActive ||
             user.role !== payload.role ||
+            (user.tokensInvalidBefore instanceof Date && payload.iat * 1000 <= user.tokensInvalidBefore.getTime()) ||
             user.passwordHash === "!SEED_ACCOUNT_DISABLED!"
         ) {
             throw invalidAccessTokenError();

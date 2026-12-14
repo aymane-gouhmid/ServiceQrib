@@ -6,6 +6,14 @@ Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) 
 
 ## [Unreleased]
 
+### Feature 06 — Avis et administration
+
+- Avis clients, lecture publique, modération et suppression avec recalcul transactionnel des notes.
+- Administration des prestataires, professions et comptes, protégée par JWT et RBAC.
+- Synchronisation des noms de profession et révocation des sessions lors de la désactivation d'un compte.
+- Nouvel index unique des noms de professions, avec pré-vérification et migration locale explicite ; appliqué à la base de développement le 14 décembre 2026 après autorisation, sauvegarde et restauration de contrôle isolée.
+- Tests de concurrence, rollback, autorisations et intégrité ; documentation technique de la Feature 06.
+
 ### Feature 05 — Recherche géospatiale
 
 - Ajout de `GET /api/providers/nearby` utilisant `$geoNear`, l'index existant, les filtres et une pagination après contrôle de visibilité.

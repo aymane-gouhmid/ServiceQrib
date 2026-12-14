@@ -1,5 +1,7 @@
 # Documentation des tests automatisés — ServiceQrib
 
+La Feature 06 ajoute `tests/unit/review.test.js`, `tests/integration/reviews.test.js` et `tests/integration/administration.test.js`. Les suites utilisent MongoDB réel pour les transactions et des fixtures ciblées ; les échecs de rollback sont injectés dans le driver. La migration d'index n'est exécutée qu'en mode idempotent sur la base de tests. Voir [Avis et administration](reviews-administration.md).
+
 La Feature 05 ajoute `tests/unit/geospatial.test.js` et `tests/integration/geospatial.test.js` à `npm run test:all`. Les tests d'intégration exécutent `$near`, `$geoNear` et `explain` sur MongoDB réel ; voir [Recherche géospatiale](geospatial-search.md). Les chiffres et affirmations des sections historiques Feature 02 ci-dessous décrivent leur état d'origine.
 
 Les tests de la Feature 04 sont `tests/unit/provider.test.js`, `tests/integration/professions.test.js` et `tests/integration/providers.test.js` ; ils sont inclus dans `npm run test:all` et utilisent des fixtures ciblées. Ils vérifient les horodatages de création, disponibilité et dépublication, la pagination filtrée avec égalité des dates et la préservation des champs imbriqués. Le cas d'une liste de professions vide simule une réponse vide de la collection pendant la requête HTTP afin de ne pas modifier les données existantes ; les autres cas de catalogue utilisent MongoDB.

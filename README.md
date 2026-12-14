@@ -1,13 +1,13 @@
 # ServiceQrib
 
-La recherche géospatiale du Sprint 03 est en préparation pour v0.6.0 : consulter [la documentation Feature 05](docs/development/geospatial-search.md).
+La Feature 06 — avis et administration — est en préparation pour v0.7.0 : consulter [sa documentation technique](docs/development/reviews-administration.md), notamment le bilan de la migration d'index locale.
 
 **Marketplace géolocalisée de services de proximité**
 
-![Version](https://img.shields.io/badge/version-0.6.0--dev-blue)
+![Version](https://img.shields.io/badge/version-0.7.0--dev-blue)
 ![Node.js](https://img.shields.io/badge/Node.js-24-339933)
 ![MongoDB](https://img.shields.io/badge/MongoDB-9.0.4-47A248)
-![Tests](https://img.shields.io/badge/tests-172%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-197%20passed-brightgreen)
 ![Backend CI](https://github.com/aymane-gouhmid/ServiceQrib/actions/workflows/backend-ci.yml/badge.svg)
 
 ## 1. Présentation du projet
@@ -294,11 +294,11 @@ La validation utilise les paramètres `validationLevel: strict` et `validationAc
 
 ### 7.3. Indexation
 
-La base comporte 16 index :
+La base de développement locale comporte 17 index après la migration autorisée de la Feature 06 du 14 décembre 2026 :
 
 - 5 index automatiques sur `_id`.
-- 11 index personnalisés.
-- 1 index géospatial `2dsphere`, inclus dans les 11 index personnalisés.
+- 12 index personnalisés.
+- 1 index géospatial `2dsphere`, inclus dans les index personnalisés.
 
 Les index personnalisés comprennent des index uniques, simples, composés et géospatiaux.
 
@@ -407,6 +407,7 @@ La documentation suivante présente les procédures techniques utilisées pour a
 | [Intégration continue](docs/development/continuous-integration.md) | Configuration GitHub Actions, service MongoDB, exécution des tests, audit de sécurité et maintenance du pipeline. |
 | [Authentification et autorisation](docs/development/authentication.md) | Contrat API, JWT, Refresh Tokens, cookies, CSRF, RBAC et limites. |
 | [Recherche géospatiale](docs/development/geospatial-search.md) | Contrat du rayon en mètres, pipeline MongoDB, sécurité et mesures. |
+| [Avis et administration](docs/development/reviews-administration.md) | Avis, notes, transactions, rôles et migration d'index. |
 
 Ces documents constituent une référence technique pour les développeurs et facilitent la maintenance, la reproductibilité et l'évolution du projet ServiceQrib.
 
@@ -431,6 +432,20 @@ Ces documents constituent une référence technique pour les développeurs et fa
 | PATCH | `/api/providers/:id` | Modification par le propriétaire |
 | PATCH | `/api/providers/:id/publication` | Dépublication par le propriétaire |
 | PATCH | `/api/providers/:id/availability` | Modification de la disponibilité |
+| POST | `/api/providers/:id/reviews` | Dépôt d'un avis CLIENT en attente |
+| GET | `/api/providers/:id/reviews` | Avis publiés d'un prestataire visible |
+| DELETE | `/api/reviews/:id` | Suppression d'un avis par son auteur |
+| GET | `/api/admin/reviews` | Consultation administrative des avis |
+| PATCH | `/api/admin/reviews/:id/moderation` | Modération d'un avis |
+| DELETE | `/api/admin/reviews/:id` | Suppression administrative d'un avis |
+| GET, POST | `/api/admin/providers` | Liste et création administratives |
+| PATCH, DELETE | `/api/admin/providers/:id` | Modification et suppression administratives |
+| PATCH | `/api/admin/providers/:id/publication` | Publication administrative |
+| PATCH | `/api/admin/providers/:id/availability` | Disponibilité administrative |
+| GET, POST | `/api/admin/professions` | Liste et création administratives |
+| PATCH, DELETE | `/api/admin/professions/:id` | Modification et suppression administratives |
+| GET | `/api/admin/users` | Consultation administrative des comptes |
+| PATCH | `/api/admin/users/:id/status` | Activation ou désactivation d'un compte |
 
 Exemple de recherche : `/api/providers/nearby?longitude=-7.5898&latitude=33.5731&radius=10000`. Le rayon et les distances retournées sont exprimés en **mètres**, conformément aux livrables Sprint 01 ; le rayon par défaut est 10 000 m et le maximum 100 000 m.
 
@@ -514,12 +529,12 @@ npm run test:all
 | Idempotence des scripts | 2 |
 | Requêtes géospatiales | 6 |
 | Sécurité des scripts | 5 |
-| Tests unitaires JWT, sécurité, prestataires et géospatial | 38 |
+| Tests unitaires JWT, sécurité, prestataires, géospatial et avis | 41 |
 | Tests d'intégration authentification | 63 |
-| Tests d'intégration professions, prestataires et géospatial | 26 |
-| **Total** | **172** |
+| Tests d'intégration professions, prestataires, géospatial, avis et administration | 48 |
+| **Total** | **197** |
 
-Dernière validation locale : **172 tests réussis sur 172, aucun échec.**
+Dernière validation locale : **197 tests réussis sur 197, aucun échec.**
 
 Le taux de réussite des tests ne constitue pas une mesure de couverture du code.
 
@@ -605,7 +620,8 @@ La gestion des versions repose sur :
 | v0.3.0 | Database Initialization | Pré-release publiée |
 | v0.4.0 | Authentication & Authorization | Tag de référence |
 | v0.5.0 | Service Provider Management | Tag de référence |
-| v0.6.0 | Geospatial Search | En préparation |
+| v0.6.0 | Geospatial Search | Tag de référence |
+| v0.7.0 | Reviews & Administration | En préparation |
 
 La version v0.3.0 regroupe les fondations de la base de données MongoDB, les fonctionnalités géospatiales, les données fictives, les tests d'intégration et la documentation technique.
 

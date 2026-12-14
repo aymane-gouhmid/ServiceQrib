@@ -1,5 +1,7 @@
 # Documentation des index MongoDB — ServiceQrib
 
+**Feature 06 :** l'index unique `idx_professions_name_unique` sur `name`, collation `fr` de force 2, garantit l'unicité insensible à la casse. La migration autorisée du 14 décembre 2026 a porté la base de développement locale à 17 index. Pré-vérification, procédure et limites : [Avis et administration](../development/reviews-administration.md). Les chiffres v0.4 des sections historiques ci-dessous décrivent l'état avant cette évolution.
+
 ## 1. Introduction
 
 L'indexation constitue un élément essentiel de l'architecture MongoDB de ServiceQrib.
@@ -97,20 +99,20 @@ Il permet notamment l'exécution des opérations `$near` et `$geoNear` avec des 
 
 ## 4. Organisation générale des index
 
-La base de données possède 16 index après initialisation.
+La cible après migration autorisée possède 17 index ; la référence v0.6.0 en possède 16.
 
 | Collection | Index automatiques | Index personnalisés | Total |
 |---|---:|---:|---:|
 | `users` | 1 | 1 | 2 |
-| `professions` | 1 | 1 | 2 |
+| `professions` | 1 | 2 | 3 |
 | `providers` | 1 | 5 | 6 |
 | `reviews` | 1 | 2 | 3 |
 | `refresh_tokens` | 1 | 2 | 3 |
-| **Total** | **5** | **11** | **16** |
+| **Total** | **5** | **12** | **17** |
 
-Les 11 index personnalisés comprennent :
+Les 12 index personnalisés après migration comprennent :
 
-- 5 index uniques.
+- 6 index uniques.
 - 5 index classiques non uniques.
 - 1 index géospatial.
 
@@ -161,6 +163,7 @@ L'index ne garantit pas à lui seul l'existence réelle de l'adresse électroniq
 |---|---|---|---|
 | `_id_` | `_id: 1` | Automatique | Oui |
 | `idx_professions_slug` | `slug: 1` | Simple | Oui |
+| `idx_professions_name_unique` | `name: 1`, collation `fr` force 2 | Simple | Oui |
 
 ### 6.2. Index idx_professions_slug
 
@@ -610,7 +613,7 @@ db.getCollectionNames().map(name => ({
 }))
 ```
 
-Le nombre total attendu après initialisation est de 16 index, en l'absence d'index supplémentaires.
+Le nombre total attendu après migration et initialisation est de 17 index, en l'absence d'index supplémentaires.
 
 ### 11.3. Vérification de l'index géospatial
 
@@ -643,7 +646,7 @@ Les index peuvent être consultés dans MongoDB Compass en suivant les étapes s
 4. Ouvrir l'onglet Indexes.
 5. Vérifier le nom, les champs, le type et les propriétés de chaque index.
 
-Les 16 index ont été vérifiés lors des étapes de validation de la base de données.
+Les 16 index de la référence v0.6.0 et les 17 index de la base de développement après migration ont été vérifiés séparément ; les tests utilisent une base dédiée.
 
 ## 12. Analyse des performances
 

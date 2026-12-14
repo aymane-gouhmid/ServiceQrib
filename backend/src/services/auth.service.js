@@ -143,11 +143,38 @@ async function login(data) {
         throw error;
     }
 
-    const accessToken = generateAccessToken(user);
-    const refreshToken = await createRefreshSession(user._id);
+    const session = getClient().startSession();
+    let refreshToken;
+    let currentUser;
+    try {
+        await session.withTransaction(async () => {
+            currentUser = await users.findOneAndUpdate(
+                { _id: user._id, isActive: true, role: user.role, passwordHash: user.passwordHash },
+                { $inc: { sessionRevision: 1 } },
+                { session, returnDocument: "after" }
+            );
+            if (!currentUser) {
+                const error = new Error("Invalid credentials");
+                error.statusCode = 401;
+                error.code = "INVALID_CREDENTIALS";
+                throw error;
+            }
+            refreshToken = await createRefreshSession(currentUser._id, session);
+        });
+    } finally {
+        await session.endSession();
+    }
+    // JWT iat has one-second precision. Wait for the next second after a
+    // deactivation so a newly issued token is distinguishable from old ones.
+    if (currentUser.tokensInvalidBefore instanceof Date) {
+        const nextSecond = (Math.floor(currentUser.tokensInvalidBefore.getTime() / 1000) + 1) * 1000;
+        const delay = nextSecond - Date.now();
+        if (delay > 0) await new Promise(resolve => setTimeout(resolve, delay));
+    }
+    const accessToken = generateAccessToken(currentUser);
 
     return {
-        user: toPublicUser(user),
+        user: toPublicUser(currentUser),
         accessToken,
         refreshToken
     };

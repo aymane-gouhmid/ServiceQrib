@@ -87,14 +87,16 @@ Les règles portent notamment sur les champs obligatoires, les types BSON, les v
 
 ## 6. Indexation
 
-La base de données contient 16 index après initialisation.
+La base de référence v0.6.0 contenait 16 index. Après application autorisée de la migration Feature 06 le 14 décembre 2026, la base de développement locale comporte 17 index :
 
 | Type | Nombre |
 |---|---:|
 | Index automatiques sur `_id` | 5 |
-| Index personnalisés classiques | 10 |
+| Index personnalisés classiques | 11 |
 | Index géospatial `2dsphere` | 1 |
-| **Total** | **16** |
+| **Total** | **17** |
+
+La migration et sa validation sont décrites dans [Avis et administration](../development/reviews-administration.md). Les tests automatisés continuent à utiliser exclusivement la base d'intégration.
 
 Les index permettent notamment de garantir certaines contraintes d'unicité et d'optimiser les opérations de recherche.
 

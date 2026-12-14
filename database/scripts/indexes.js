@@ -12,6 +12,12 @@ const indexes = {
             key: { slug: 1 },
             name: "idx_professions_slug",
             unique: true
+        },
+        {
+            key: { name: 1 },
+            name: "idx_professions_name_unique",
+            unique: true,
+            collation: { locale: "fr", strength: 2 }
         }
     ],
 

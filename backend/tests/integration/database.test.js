@@ -326,10 +326,15 @@ describe("Database structure", () => {
                     Boolean(actualIndex.unique),
                     Boolean(definition.unique)
                 );
+
+                if (definition.collation) {
+                    assert.equal(actualIndex.collation.locale, definition.collation.locale);
+                    assert.equal(actualIndex.collation.strength, definition.collation.strength);
+                }
             }
         }
 
-        assert.equal(totalIndexes, 16);
+        assert.equal(totalIndexes, 17);
     });
 
     test("Should contain a 2dsphere index on provider locations", async () => {

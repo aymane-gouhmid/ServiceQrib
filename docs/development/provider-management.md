@@ -14,7 +14,7 @@ La Feature 04 sépare le compte `users`, le profil professionnel `providers` et 
 | `PATCH /api/providers/:id/publication` | PROVIDER propriétaire | Dépublication avec `{ "isPublished": false }` |
 | `PATCH /api/providers/:id/availability` | PROVIDER propriétaire | Disponibilité avec `{ "status": "busy" }` |
 
-Les rôles CLIENT et ADMIN ne peuvent pas utiliser les routes de gestion PROVIDER. Les opérations administratives relèvent du futur namespace `/api/admin`.
+Les rôles CLIENT et ADMIN ne peuvent pas utiliser les routes de gestion PROVIDER. Les opérations administratives sont exposées dans le namespace `/api/admin`.
 
 Exemple de création :
 
@@ -70,12 +70,12 @@ Le PATCH de profil accepte `fullName`, `professionId`, `description`, `contact`,
 
 Les mises à jour utilisent un filtre atomique `_id` et `userId`. Un profil d'autrui donne 403 ; un identifiant inexistant donne 404 et un identifiant mal formé 400. Les erreurs de validation utilisent `error.code`, `error.message` et `error.details` avec champ et message. Les doublons de profil donnent 409.
 
-La dépublication conserve le document et les avis. Elle est idempotente et rend le profil invisible aux deux routes publiques. Le PROVIDER ne peut pas republier : cette opération sera administrative. La disponibilité met à jour son statut et sa date côté serveur.
+La dépublication conserve le document et les avis. Elle est idempotente et rend le profil invisible aux deux routes publiques. Le PROVIDER ne peut pas republier ; la Feature 06 fournit une route administrative de republication. La disponibilité met à jour son statut et sa date côté serveur.
 
 ## Vérification et limites
 
-Depuis `backend/`, exécuter `npm run test:all` sur le Replica Set local ; les tests d'intégration ciblent `local_services_integration_test` et nettoient leurs propres identifiants. Le code ne fournit pas la recherche par rayon, les avis, l'administration ou le frontend. `PATCH /api/users/me` reste à réaliser hors périmètre. Il manque aussi une route de lecture du profil professionnel non publié par son propriétaire ; une future route explicite authentifiée, par exemple `/api/providers/me`, pourra couvrir ce parcours après validation du contrat.
+Depuis `backend/`, exécuter `npm run test:all` sur le Replica Set local ; les tests d'intégration ciblent `local_services_integration_test` et nettoient leurs propres identifiants. Les Features 05 et 06 ajoutent respectivement recherche par rayon, avis et administration ; le frontend reste à développer. `PATCH /api/users/me` reste à réaliser hors périmètre. Il manque aussi une route de lecture du profil professionnel non publié par son propriétaire ; une future route explicite authentifiée, par exemple `/api/providers/me`, pourra couvrir ce parcours après validation du contrat.
 
-La consultation d'une profession active précède l'écriture du profil : une désactivation concurrente par un futur outil d'administration peut créer une courte fenêtre d'incohérence. De même, l'état actif du compte est vérifié par le middleware avant l'écriture, sans verrouiller le compte. Ces interactions devront être réévaluées lors de l'implémentation des opérations administratives concurrentes.
+Depuis la Feature 06, la création et les modifications de profil utilisent une transaction qui écrit le compte et, lors d'un changement de profession, la profession concernée. Ces points de conflit permettent au driver de réessayer si une désactivation ou un renommage concurrent modifie les mêmes documents. Ces garanties supposent que les écritures passent par l'application ; les accès directs à MongoDB peuvent les contourner.
 
 L'intelligence artificielle a servi à analyser les livrables, rédiger du code, des tests et cette documentation ; les résultats revendiqués doivent être confirmés par les commandes réellement exécutées.
