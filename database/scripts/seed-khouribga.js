@@ -18,6 +18,20 @@ function id(kind, index) {
     return new ObjectId(createHash("sha256").update(`serviceqrib-khouribga-${kind}-${index}`).digest("hex").slice(0, 24));
 }
 
+function expectedBaseline(args) {
+    const prefixes = { documents: "--baseline-documents-sha256=", indexes: "--baseline-indexes-sha256=", options: "--baseline-options-sha256=" };
+    const values = Object.fromEntries(Object.entries(prefixes).map(([key, prefix]) => {
+        const matches = args.filter(arg => arg.startsWith(prefix));
+        if (matches.length > 1) throw new Error(`Duplicate ${key} baseline`);
+        return [key, matches[0]?.slice(prefix.length)];
+    }));
+    if (Object.values(values).every(value => value === undefined)) return developmentBaseline;
+    if (!args.includes("--confirm-custom-baseline") || Object.values(values).some(value => !/^[0-9a-f]{64}$/.test(value || ""))) {
+        throw new Error("Custom baseline requires explicit confirmation and all three SHA-256 values");
+    }
+    return values;
+}
+
 async function captureBaseline(db) {
     const hashes = { documents: createHash("sha256"), indexes: createHash("sha256"), options: createHash("sha256") };
     const collections = (await db.listCollections().toArray()).sort((a, b) => a.name.localeCompare(b.name));
@@ -92,22 +106,27 @@ async function main() {
     const testTarget = process.env.NODE_ENV === "test" && process.env.MONGODB_DB_NAME === databaseName &&
         process.argv.includes("--confirm-test-khouribga");
     const devEnvironment = process.env.NODE_ENV === "development" && process.env.MONGODB_DB_NAME === developmentDatabase;
+    const inspectTarget = devEnvironment && process.argv.includes("--inspect-development-baseline");
     const checkTarget = devEnvironment && process.argv.includes("--check-development-khouribga");
     const devTarget = devEnvironment &&
         process.argv.includes("--confirm-development-khouribga") && process.argv.includes("--confirm-backup-and-maintenance");
-    if (process.env.MONGODB_URI !== uri || (!testTarget && !devTarget && !checkTarget)) throw new Error("Refusing unconfirmed or unauthorized database target");
+    if (process.env.MONGODB_URI !== uri || (!testTarget && !devTarget && !checkTarget && !inspectTarget)) throw new Error("Refusing unconfirmed or unauthorized database target");
     const client = new MongoClient(uri);
     try {
         await client.connect();
-        if (devTarget || checkTarget) {
+        if (devTarget || checkTarget || inspectTarget) {
             const db = client.db(developmentDatabase);
             const hello = await db.admin().command({ hello: 1 });
             if (hello.setName !== "rs0" || !hello.isWritablePrimary) throw new Error("Expected writable rs0 primary");
             const baseline = await captureBaseline(db);
+            if (inspectTarget) {
+                console.log(JSON.stringify({ ...baseline, message: "Read-only baseline inspection; no writes performed." }));
+                return;
+            }
             const expectedCounts = { professions: { documents: 10, indexes: 3 }, providers: { documents: 80, indexes: 6 },
                 refresh_tokens: { documents: 0, indexes: 3 }, reviews: { documents: 234, indexes: 3 }, users: { documents: 101, indexes: 2 } };
             if (JSON.stringify(baseline.counts) !== JSON.stringify(expectedCounts) ||
-                Object.entries(developmentBaseline).some(([key, value]) => baseline[key] !== value)) {
+                Object.entries(expectedBaseline(process.argv)).some(([key, value]) => baseline[key] !== value)) {
                 throw new Error("Development baseline differs; refusing migration");
             }
             const userCount = await db.collection("users").countDocuments({ _id: { $in: names.map((_, index) => id("user", index)) } });
@@ -124,4 +143,4 @@ async function main() {
     } finally { await client.close(); }
 }
 if (require.main === module) main().catch(error => { console.error(error.message); process.exitCode = 1; });
-module.exports = { addKhouribga, captureBaseline, id, databaseName, uri };
+module.exports = { addKhouribga, captureBaseline, expectedBaseline, id, databaseName, uri };

@@ -5,7 +5,7 @@ const { MongoClient } = require("mongodb");
 const { spawnSync } = require("node:child_process");
 const path = require("node:path");
 const request = require("supertest");
-const { addKhouribga, captureBaseline, id, databaseName, uri } = require("../../../database/scripts/seed-khouribga");
+const { addKhouribga, captureBaseline, expectedBaseline, id, databaseName, uri } = require("../../../database/scripts/seed-khouribga");
 const { center } = require("../../../database/data/khouribga");
 
 process.env.NODE_ENV = "test";
@@ -66,6 +66,16 @@ test("script refuses unconfirmed development before connecting", () => {
     });
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /Refusing unconfirmed/);
+});
+
+test("custom baseline requires confirmation and all three valid fingerprints", () => {
+    const values = ["documents", "indexes", "options"].map((name, index) => `--baseline-${name}-sha256=${String(index + 1).repeat(64)}`);
+    assert.throws(() => expectedBaseline(values), /Custom baseline requires/);
+    assert.throws(() => expectedBaseline(["--confirm-custom-baseline", values[0]]), /Custom baseline requires/);
+    assert.throws(() => expectedBaseline(["--confirm-custom-baseline", ...values, values[0]]), /Duplicate/);
+    assert.deepEqual(expectedBaseline(["--confirm-custom-baseline", ...values]), {
+        documents: "1".repeat(64), indexes: "2".repeat(64), options: "3".repeat(64)
+    });
 });
 
 test("explicit test command is idempotent", () => {
