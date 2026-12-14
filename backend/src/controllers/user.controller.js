@@ -1,4 +1,4 @@
-const { getCurrentUser } = require("../services/user.service");
+const { getCurrentUser, updateCurrentUser, listCurrentReviews } = require("../services/user.service");
 
 async function getMe(req, res, next) {
     try {
@@ -14,6 +14,14 @@ async function getMe(req, res, next) {
     }
 }
 
-module.exports = {
-    getMe
-};
+async function updateMe(req, res, next) {
+    try { return res.json({ data: { user: await updateCurrentUser(req.auth.userId, req.body) } }); }
+    catch (error) { return next(error); }
+}
+
+async function getMyReviews(req, res, next) {
+    try { return res.json(await listCurrentReviews(req.auth.userId, req.query)); }
+    catch (error) { return next(error); }
+}
+
+module.exports = { getMe, updateMe, getMyReviews };

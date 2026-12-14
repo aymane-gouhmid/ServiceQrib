@@ -12,4 +12,7 @@ router.get(
     userController.getMe
 );
 
+router.patch("/me", authenticate, authorize("CLIENT", "PROVIDER", "ADMIN"), userController.updateMe);
+router.get("/me/reviews", authenticate, authorize("CLIENT"), userController.getMyReviews);
+
 module.exports = router;
