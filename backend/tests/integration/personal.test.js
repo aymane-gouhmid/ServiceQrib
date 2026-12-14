@@ -28,7 +28,7 @@ before(async () => {
     })));
     await db.collection("professions").insertOne({ _id: professionId, name: `Personnel ${randomUUID()}`, slug: `personal-${randomUUID()}`, isActive: true, createdAt: now });
     await db.collection("providers").insertOne({ _id: profileId, userId: ids[2], fullName: "Test Provider", profession: { id: professionId, name: "Personnel" }, description: "Test", contact: { phone: "+212600000101" }, location: { type: "Point", coordinates: [0, 0] }, rating: { average: null, count: 0 }, availability: { status: "available", updatedAt: now }, isPublished: false, createdAt: now, updatedAt: now });
-    await db.collection("reviews").insertMany(["pending", "rejected"].map((status, i) => ({ _id: new ObjectId(), providerId: new ObjectId(), clientId: ids[0], score: i + 3, comment: status, status, createdAt: now, updatedAt: now })));
+    await db.collection("reviews").insertMany(["pending", "rejected"].map((status, i) => ({ _id: new ObjectId(), providerId: i === 0 ? profileId : new ObjectId(), clientId: ids[0], score: i + 3, comment: status, status, createdAt: now, updatedAt: now })));
     await db.collection("reviews").insertOne({ _id: new ObjectId(), providerId: profileId, clientId: ids[1], score: 5, comment: "private other", status: "pending", createdAt: now, updatedAt: now });
     tokens = ids.map((id, i) => generateAccessToken({ _id: id, role: roles[i] }));
 });
@@ -80,6 +80,7 @@ test("personal reviews are private, paginated and include real statuses", async 
         all.push(response.body.data[0]);
     }
     assert.deepEqual(all.map(item => item.status).sort(), ["pending", "rejected"]);
+    assert.equal(all.find(item => item.providerId === profileId.toHexString()).provider.fullName, "Test Provider");
     assert.equal(new Set(all.map(item => item._id)).size, 2);
     assert.equal(JSON.stringify(all).includes("private other"), false);
 });
