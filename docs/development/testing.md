@@ -1,5 +1,7 @@
 # Documentation des tests automatisés — ServiceQrib
 
+La Feature 07 ajoute `tests/integration/personal.test.js` pour les endpoints personnels, ainsi que les tests Vitest dans `frontend/src/test`. Voir [Interface web](frontend.md) pour les commandes, la distinction entre tests simulés et parcours navigateur, et les limites de couverture.
+
 La Feature 06 ajoute `tests/unit/review.test.js`, `tests/integration/reviews.test.js` et `tests/integration/administration.test.js`. Les suites utilisent MongoDB réel pour les transactions et des fixtures ciblées ; les échecs de rollback sont injectés dans le driver. La migration d'index n'est exécutée qu'en mode idempotent sur la base de tests. Voir [Avis et administration](reviews-administration.md).
 
 La Feature 05 ajoute `tests/unit/geospatial.test.js` et `tests/integration/geospatial.test.js` à `npm run test:all`. Les tests d'intégration exécutent `$near`, `$geoNear` et `explain` sur MongoDB réel ; voir [Recherche géospatiale](geospatial-search.md). Les chiffres et affirmations des sections historiques Feature 02 ci-dessous décrivent leur état d'origine.
