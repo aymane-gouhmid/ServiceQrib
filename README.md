@@ -2,12 +2,14 @@
 
 La Feature 07 prépare l'interface web v0.8.0 : consulter [sa documentation technique](docs/development/frontend.md), les [améliorations de démonstration](docs/development/frontend-polish.md) et le [bilan des avis et de l'administration](docs/development/reviews-administration.md). Le jeu complémentaire de Khouribga a été ajouté à la base de développement après sauvegarde et restauration de contrôle.
 
+Un [outil d'administrateur temporaire](docs/development/demo-administration.md) est préparé et testé en base d'intégration ; son application à la base de développement nécessite une autorisation explicite distincte.
+
 **Marketplace géolocalisée de services de proximité**
 
 ![Version](https://img.shields.io/badge/version-0.8.0--dev-blue)
 ![Node.js](https://img.shields.io/badge/Node.js-24-339933)
 ![MongoDB](https://img.shields.io/badge/MongoDB-9.0.4-47A248)
-![Tests](https://img.shields.io/badge/backend%20tests-206%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/backend%20tests-213%20passed-brightgreen)
 ![Backend CI](https://github.com/aymane-gouhmid/ServiceQrib/actions/workflows/backend-ci.yml/badge.svg)
 
 ## 1. Présentation du projet
@@ -331,7 +333,7 @@ L'endpoint public `/api/providers/nearby` utilise `$geoNear` pour la recherche p
 
 ### 7.5. Distribution des prestataires
 
-Les 80 prestataires fictifs sont répartis dans six villes marocaines.
+Les 100 prestataires fictifs de la base de développement sont répartis dans sept villes marocaines après migration Khouribga.
 
 | Ville | Nombre de prestataires |
 |---|---:|
@@ -341,18 +343,19 @@ Les 80 prestataires fictifs sont répartis dans six villes marocaines.
 | Fès | 10 |
 | Tanger | 8 |
 | Agadir | 8 |
-| **Total** | **80** |
+| Khouribga | 20 |
+| **Total** | **100** |
 
-Le jeu de données comprend dix professions, avec huit prestataires par profession.
+Le jeu de données comprend dix professions, avec dix prestataires par profession. Le seed initial historique comptait 80 prestataires dans les six premières villes, soit huit par profession.
 
 ### 7.6. Utilisateurs fictifs
 
 | Rôle | Nombre |
 |---|---:|
-| PROVIDER | 80 |
+| PROVIDER | 100 |
 | CLIENT | 20 |
 | ADMIN | 1 |
-| **Total** | **101** |
+| **Total** | **121** |
 
 Les comptes fictifs utilisent des adresses électroniques de test et une valeur sentinelle non utilisable comme mot de passe valide.
 
@@ -447,6 +450,7 @@ Ces documents constituent une référence technique pour les développeurs et fa
 | GET, POST | `/api/admin/professions` | Liste et création administratives |
 | PATCH, DELETE | `/api/admin/professions/:id` | Modification et suppression administratives |
 | GET | `/api/admin/users` | Consultation administrative des comptes |
+| GET | `/api/admin/dataset` | Indicateurs de qualité du dataset, réservés aux administrateurs |
 | PATCH | `/api/admin/users/:id/status` | Activation ou désactivation d'un compte |
 
 Exemple de recherche : `/api/providers/nearby?longitude=-7.5898&latitude=33.5731&radius=10000`. Le rayon et les distances retournées sont exprimés en **mètres**, conformément aux livrables Sprint 01 ; le rayon par défaut est 10 000 m et le maximum 100 000 m.
