@@ -99,7 +99,7 @@ test.afterAll(async () => {
 });
 
 async function login(page, role) {
-  await page.goto("/login");
+  await page.goto("/login", { waitUntil: "domcontentloaded" });
   await page.getByLabel("Adresse e-mail").fill(accounts[role].email);
   await page.getByLabel("Mot de passe").fill(password);
   await page.getByRole("button", { name: "Se connecter" }).click();
