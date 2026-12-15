@@ -1,5 +1,7 @@
 # Documentation des tests automatisés — ServiceQrib
 
+Les tests Khouribga utilisent exclusivement `local_services_integration_test`, vérifient l'idempotence, les distributions et les réponses de l'API géospatiale à 1, 3, 5 et 10 km ; leurs documents identifiés sont retirés en fin de test. L'endpoint de qualité est testé avec un document invalide de test et des contrôles RBAC. Les parcours Playwright comprennent également 320 et 1920 px et les filtres mobiles. Voir [Frontend polish](frontend-polish.md).
+
 La Feature 07 ajoute `tests/integration/personal.test.js` pour les endpoints personnels, ainsi que les tests Vitest dans `frontend/src/test`. Voir [Interface web](frontend.md) pour les commandes, la distinction entre tests simulés et parcours navigateur, et les limites de couverture.
 
 La Feature 06 ajoute `tests/unit/review.test.js`, `tests/integration/reviews.test.js` et `tests/integration/administration.test.js`. Les suites utilisent MongoDB réel pour les transactions et des fixtures ciblées ; les échecs de rollback sont injectés dans le driver. La migration d'index n'est exécutée qu'en mode idempotent sur la base de tests. Voir [Avis et administration](reviews-administration.md).

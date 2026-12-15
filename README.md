@@ -1,13 +1,13 @@
 # ServiceQrib
 
-La Feature 07 prépare l'interface web v0.8.0 : consulter [sa documentation technique](docs/development/frontend.md) et le [bilan des avis et de l'administration](docs/development/reviews-administration.md).
+La Feature 07 prépare l'interface web v0.8.0 : consulter [sa documentation technique](docs/development/frontend.md), les [améliorations de démonstration](docs/development/frontend-polish.md) et le [bilan des avis et de l'administration](docs/development/reviews-administration.md). Le jeu de Khouribga a été testé en base d'intégration ; sa migration reste soumise à une autorisation explicite.
 
 **Marketplace géolocalisée de services de proximité**
 
-![Version](https://img.shields.io/badge/version-0.7.0--dev-blue)
+![Version](https://img.shields.io/badge/version-0.8.0--dev-blue)
 ![Node.js](https://img.shields.io/badge/Node.js-24-339933)
 ![MongoDB](https://img.shields.io/badge/MongoDB-9.0.4-47A248)
-![Tests](https://img.shields.io/badge/backend%20tests-200%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/backend%20tests-206%20passed-brightgreen)
 ![Backend CI](https://github.com/aymane-gouhmid/ServiceQrib/actions/workflows/backend-ci.yml/badge.svg)
 
 ## 1. Présentation du projet
@@ -39,8 +39,8 @@ Il est réalisé dans le cadre du module Bases de données NoSQL.
 | Index 2dsphere | Recherche géospatiale | Implémenté |
 | JSON Schema | Validation des documents MongoDB | Implémenté |
 | MongoDB Compass | Administration et exploration des données | Utilisé |
-| React | Interface utilisateur | Planifié |
-| Leaflet | Cartographie interactive | Planifié |
+| React | Interface utilisateur | Implémenté |
+| Leaflet | Cartographie interactive | Implémenté |
 | Supertest | Tests HTTP automatisés | Implémenté |
 | Node.js Test Runner | Exécution des tests automatisés | Implémenté |
 | Docker | Service MongoDB dans la CI | Implémenté |

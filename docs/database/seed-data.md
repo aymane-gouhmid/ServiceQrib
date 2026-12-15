@@ -1,5 +1,9 @@
 # Documentation des données fictives — ServiceQrib
 
+## Jeu complémentaire Khouribga en cours de préparation
+
+Le seed historique ci-dessous décrit les 80 profils de référence. Un jeu additionnel de 20 profils est testé séparément, sans changement de `local_services`. Le script de migration préparé exige une confirmation explicite et une empreinte de référence inchangée ; il ne doit être appliqué qu'après autorisation de l'utilisateur, sauvegarde et fenêtre de maintenance. Voir [Frontend polish et démonstration](../development/frontend-polish.md).
+
 ## 1. Introduction
 
 Dans le cadre du Sprint 02, Feature 02 — Database Initialization, un mécanisme de génération et de peuplement automatique de la base MongoDB a été développé.
