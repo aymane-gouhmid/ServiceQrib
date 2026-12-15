@@ -43,6 +43,8 @@ Ces fonctionnalités répondent aux besoins de recherche géolocalisée et multi
 
 La base de données repose sur cinq collections principales.
 
+Le tableau suivant décrit le peuplement initial historique. Après l'ajout autorisé du jeu Khouribga le 15 décembre 2026, la base de développement contient 121 utilisateurs, 100 prestataires et 465 documents ; les autres quantités restent inchangées. Voir [Frontend polish et démonstration](../development/frontend-polish.md).
+
 | Collection | Responsabilité | Documents après peuplement initial |
 |---|---|---:|
 | `users` | Gestion des comptes et des rôles | 101 |

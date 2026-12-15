@@ -1,8 +1,8 @@
 # Documentation des données fictives — ServiceQrib
 
-## Jeu complémentaire Khouribga en cours de préparation
+## Jeu complémentaire Khouribga
 
-Le seed historique ci-dessous décrit les 80 profils de référence. Un jeu additionnel de 20 profils est testé séparément, sans changement de `local_services`. Le script de migration préparé exige une confirmation explicite et une empreinte de référence inchangée ; il ne doit être appliqué qu'après autorisation de l'utilisateur, sauvegarde et fenêtre de maintenance. Voir [Frontend polish et démonstration](../development/frontend-polish.md).
+Le seed historique ci-dessous décrit les 80 profils de référence. Un jeu additionnel de 20 comptes et 20 profils a été ajouté à `local_services` le 15 décembre 2026, après autorisation, sauvegarde et restauration de contrôle isolée ; la base compte alors 100 profils et 465 documents. Le script exige une confirmation explicite et une empreinte de référence inchangée. Toute nouvelle application exige l'autorisation, une sauvegarde vérifiée et une fenêtre de maintenance adaptées à la cible. Voir [Frontend polish et démonstration](../development/frontend-polish.md).
 
 ## 1. Introduction
 

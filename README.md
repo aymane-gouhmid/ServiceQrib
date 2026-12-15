@@ -1,6 +1,6 @@
 # ServiceQrib
 
-La Feature 07 prépare l'interface web v0.8.0 : consulter [sa documentation technique](docs/development/frontend.md), les [améliorations de démonstration](docs/development/frontend-polish.md) et le [bilan des avis et de l'administration](docs/development/reviews-administration.md). Le jeu de Khouribga a été testé en base d'intégration ; sa migration reste soumise à une autorisation explicite.
+La Feature 07 prépare l'interface web v0.8.0 : consulter [sa documentation technique](docs/development/frontend.md), les [améliorations de démonstration](docs/development/frontend-polish.md) et le [bilan des avis et de l'administration](docs/development/reviews-administration.md). Le jeu complémentaire de Khouribga a été ajouté à la base de développement après sauvegarde et restauration de contrôle.
 
 **Marketplace géolocalisée de services de proximité**
 
@@ -267,14 +267,16 @@ http://localhost:5000
 
 La base de données repose sur cinq collections.
 
-| Collection | Responsabilité | Documents après seed |
+| Collection | Responsabilité | Documents de développement après migration Khouribga |
 |---|---|---:|
-| `users` | Comptes utilisateurs et rôles | 101 |
+| `users` | Comptes utilisateurs et rôles | 121 |
 | `professions` | Catalogue des métiers | 10 |
-| `providers` | Profils des prestataires | 80 |
+| `providers` | Profils des prestataires | 100 |
 | `reviews` | Avis et évaluations | 234 |
 | `refresh_tokens` | Sessions de renouvellement hachées | 0 |
-| **Total** | | **425** |
+| **Total** | | **465** |
+
+Le peuplement initial historique reste de 425 documents ; les 40 documents additionnels sont des données fictives destinées à la démonstration.
 
 ### 7.2. Validation des documents
 
