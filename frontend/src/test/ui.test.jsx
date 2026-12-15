@@ -9,7 +9,7 @@ import {
 import { MemoryRouter } from "react-router-dom";
 import { ProviderCard, Pagination } from "../components/common/UI";
 import { toLeaflet } from "../components/map/ProviderMap";
-import { Home, SearchPage } from "../pages/Public";
+import { ContactPanel, Home, SearchPage } from "../pages/Public";
 
 vi.mock("../services/api", () => ({
   api: vi.fn(async (path) =>
@@ -26,6 +26,20 @@ vi.mock("../services/api", () => ({
 import { api } from "../services/api";
 
 describe("interface de recherche", () => {
+  it.each([
+    { phone: "FICTIF-KH-01", email: "demo@serviceqrib.test" },
+    { phone: "+212600000123", email: "demo@serviceqrib.test" },
+    { phone: "FICTIF-001", email: "example@example.org" },
+  ])("ne propose aucune action de contact pour des coordonnées fictives", (contact) => {
+    const { container } = render(<ContactPanel contact={contact} />);
+    expect(screen.getByText("Coordonnées fictives — démonstration")).toBeInTheDocument();
+    expect(container.querySelector('a[href^="tel:"], a[href^="mailto:"]')).toBeNull();
+  });
+  it("conserve les actions pour les coordonnées non fictives valides", () => {
+    render(<ContactPanel contact={{ phone: "+212600000123", email: "example@example.org" }} />);
+    expect(screen.getByRole("link", { name: "+212600000123" })).toHaveAttribute("href", "tel:+212600000123");
+    expect(screen.getByRole("link", { name: "Envoyer un e-mail" })).toHaveAttribute("href", "mailto:example@example.org");
+  });
   it("affiche les métiers fournis par l’API et garde une solution pour une nouvelle profession", async () => {
     api.mockImplementation(async (path) =>
       path.startsWith("/professions")

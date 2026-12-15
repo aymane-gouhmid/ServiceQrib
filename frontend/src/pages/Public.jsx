@@ -105,6 +105,25 @@ function EditorialImage({ name }) {
   );
 }
 
+export function ContactPanel({ contact }) {
+  const phone = contact?.phone || "";
+  const email = contact?.email || "";
+  const demo = /^fictif(?:-|$)/i.test(phone.trim()) || /@[^@]+\.test$/i.test(email.trim());
+  return (
+    <div className="panel contact-panel">
+      <h2>Contacter</h2>
+      {demo ? <p>Coordonnées fictives — démonstration</p> : (
+        <>
+          <p>Échangez directement avec ce professionnel.</p>
+          {/^\+?[0-9]{9,15}$/.test(phone.trim()) && <a className="button button-primary full" href={`tel:${phone.trim()}`}>{phone}</a>}
+          {email && <a className="button button-outline full" href={`mailto:${email}`}>Envoyer un e-mail</a>}
+        </>
+      )}
+      <div className="trust-note">Des profils fictifs peuvent figurer dans les données de démonstration.</div>
+    </div>
+  );
+}
+
 export function Home() {
   const professions = useGet("/professions");
   const providers = useGet("/providers?limit=3");
@@ -750,27 +769,7 @@ export function ProviderDetail() {
           )}
         </div>
         <aside>
-          <div className="panel contact-panel">
-            <h2>Contacter</h2>
-            <p>Échangez directement avec ce professionnel.</p>
-            <a
-              className="button button-primary full"
-              href={`tel:${p.contact?.phone}`}
-            >
-              {p.contact?.phone}
-            </a>
-            {p.contact?.email && (
-              <a
-                className="button button-outline full"
-                href={`mailto:${p.contact.email}`}
-              >
-                Envoyer un e-mail
-              </a>
-            )}
-            <div className="trust-note">
-              Des profils fictifs peuvent figurer dans les données de démonstration.
-            </div>
-          </div>
+          <ContactPanel contact={p.contact} />
           <div className="detail-map">
             <ProviderMap
               center={

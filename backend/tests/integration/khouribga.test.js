@@ -5,7 +5,7 @@ const { MongoClient } = require("mongodb");
 const { spawnSync } = require("node:child_process");
 const path = require("node:path");
 const request = require("supertest");
-const { addKhouribga, captureBaseline, expectedBaseline, id, databaseName, uri } = require("../../../database/scripts/seed-khouribga");
+const { addKhouribga, captureBaseline, expectedBaseline, verifyFixtures, id, databaseName, uri } = require("../../../database/scripts/seed-khouribga");
 const { center } = require("../../../database/data/khouribga");
 
 process.env.NODE_ENV = "test";
@@ -58,6 +58,44 @@ test("addition is idempotent and leaves existing fixture documents unchanged", a
     }
     assert.equal(distribution.size, 10);
     assert.ok([...distribution.values()].every(count => count === 2));
+});
+
+test("fixture checks reject modified and contradictory fields without overwriting them", async () => {
+    assert.equal((await verifyFixtures(db)).present, 20);
+    const col = db.collection("providers"), original = await col.findOne({ _id: providerIds[0] });
+    const cases = [
+        ["provider.location", { "location.coordinates": [0, 0] }],
+        ["provider.isPublished", { isPublished: false }],
+        ["provider.availability.status", { "availability.status": "busy" }],
+        ["provider.profession", { "profession.name": "Contradiction" }],
+        ["provider.userId", { userId: userIds[1] }]
+    ];
+    for (const [field, change] of cases) {
+        // userId is unique; use an unrelated ObjectId for a contradictory reference.
+        if (field === "provider.userId") change.userId = new (require("mongodb").ObjectId)();
+        try {
+            await col.updateOne({ _id: original._id }, { $set: change });
+            const altered = await col.findOne({ _id: original._id });
+            await assert.rejects(verifyFixtures(db), error => error.message.includes(field));
+            await assert.rejects(addKhouribga(client), error => error.message.includes(field));
+            assert.deepEqual(await col.findOne({ _id: original._id }), altered);
+        } finally { await col.replaceOne({ _id: original._id }, original); }
+    }
+});
+
+test("fixture checks reject partial pairs and partial sets", async () => {
+    const col = db.collection("providers"), original = await col.findOne({ _id: providerIds[0] });
+    try {
+        await col.deleteOne({ _id: original._id });
+        await assert.rejects(verifyFixtures(db), /Partial fixture 1: missing provider/);
+        await assert.rejects(addKhouribga(client), /Partial fixture 1: missing provider/);
+        assert.equal(await col.findOne({ _id: original._id }), null);
+    } finally { await col.insertOne(original); }
+    const users = db.collection("users"), user = await users.findOne({ _id: userIds[0] });
+    try {
+        await col.deleteOne({ _id: original._id }); await users.deleteOne({ _id: user._id });
+        await assert.rejects(verifyFixtures(db), /Partial fixture set: 19 of 20 pairs/);
+    } finally { await users.insertOne(user); await col.insertOne(original); }
 });
 
 test("script refuses unconfirmed development before connecting", () => {

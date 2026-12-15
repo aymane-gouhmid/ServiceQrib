@@ -1,6 +1,7 @@
 // Additive seed: never deletes, updates or restores existing documents.
 // The development target additionally requires explicit flags and an unchanged baseline.
 const { createHash } = require("node:crypto");
+const { isDeepStrictEqual } = require("node:util");
 const { MongoClient, ObjectId, BSON } = require("../../backend/node_modules/mongodb");
 const professions = require("../data/professions");
 const { names, coordinates } = require("../data/khouribga");
@@ -50,44 +51,75 @@ async function captureBaseline(db) {
     return { counts, documents: hashes.documents.digest("hex"), indexes: hashes.indexes.digest("hex"), options: hashes.options.digest("hex") };
 }
 
+function fixture(index, profession, now) {
+    const userId = id("user", index), providerId = id("provider", index);
+    const email = `khouribga.provider${String(index + 1).padStart(2, "0")}@serviceqrib.test`;
+    const phone = `FICTIF-KH-${String(index + 1).padStart(2, "0")}`;
+    return {
+        user: { _id: userId, email, passwordHash: "!SEED_ACCOUNT_DISABLED!", role: "PROVIDER",
+            profile: { firstName: names[index][0], lastName: names[index][1], phone },
+            isActive: true, createdAt: now, updatedAt: now },
+        provider: { _id: providerId, userId, fullName: names[index].join(" "),
+            profession: { id: profession._id, name: profession.name },
+            description: `Interventions de ${profession.name.toLowerCase()} à Khouribga et ses environs.`,
+            contact: { phone, email }, location: { type: "Point", coordinates: coordinates(index) },
+            address: { city: "Khouribga", region: "Béni Mellal-Khénifra" },
+            rating: { average: null, count: 0 },
+            availability: { status: ["available", "busy", "unavailable"][index % 3], updatedAt: now },
+            isPublished: true, createdAt: now, updatedAt: now }
+    };
+}
+
+async function verifyFixtures(db, session) {
+    const options = session ? { session } : {};
+    const allProfessions = await db.collection("professions").find({ slug: { $in: professions.map(p => p.slug) }, isActive: true }, options).toArray();
+    if (allProfessions.length !== 10) throw new Error("Fixture conflict: ten active seed professions are required");
+    const bySlug = new Map(allProfessions.map(p => [p.slug, p]));
+    let present = 0;
+    for (let index = 0; index < names.length; index++) {
+        const expected = fixture(index, bySlug.get(professions[index % professions.length].slug), new Date(0));
+        const user = await db.collection("users").findOne({ _id: expected.user._id }, options);
+        const provider = await db.collection("providers").findOne({ _id: expected.provider._id }, options);
+        if (!user && !provider) continue;
+        if (!user || !provider) throw new Error(`Partial fixture ${index + 1}: missing ${user ? "provider" : "user"}`);
+        present++;
+        const fields = [
+            ["user.email", user.email, expected.user.email], ["user.passwordHash", user.passwordHash, expected.user.passwordHash],
+            ["user.role", user.role, expected.user.role], ["user.profile", user.profile, expected.user.profile],
+            ["user.isActive", user.isActive, true], ["provider.userId", provider.userId, expected.provider.userId],
+            ["provider.fullName", provider.fullName, expected.provider.fullName], ["provider.profession", provider.profession, expected.provider.profession],
+            ["provider.description", provider.description, expected.provider.description], ["provider.contact", provider.contact, expected.provider.contact],
+            ["provider.location", provider.location, expected.provider.location], ["provider.address", provider.address, expected.provider.address],
+            ["provider.rating", provider.rating, expected.provider.rating], ["provider.availability.status", provider.availability?.status, expected.provider.availability.status],
+            ["provider.isPublished", provider.isPublished, true]
+        ];
+        for (const [field, actual, wanted] of fields) {
+            if (!isDeepStrictEqual(actual, wanted)) throw new Error(`Fixture conflict ${index + 1}: ${field}`);
+        }
+        for (const [field, value] of [["user.createdAt", user.createdAt], ["user.updatedAt", user.updatedAt],
+            ["provider.createdAt", provider.createdAt], ["provider.updatedAt", provider.updatedAt],
+            ["provider.availability.updatedAt", provider.availability?.updatedAt]]) {
+            if (!(value instanceof Date) || !Number.isFinite(value.getTime())) throw new Error(`Fixture conflict ${index + 1}: ${field}`);
+        }
+    }
+    if (present !== 0 && present !== names.length) throw new Error(`Partial fixture set: ${present} of ${names.length} pairs`);
+    return { present, bySlug };
+}
+
 async function addToDatabase(client, targetName) {
     const db = client.db(targetName);
     const session = client.startSession();
     try {
         let inserted = 0;
         await session.withTransaction(async () => {
-            const existingProfessions = await db.collection("professions")
-                .find({ slug: { $in: professions.map(p => p.slug) }, isActive: true }, { session }).toArray();
-            if (existingProfessions.length !== 10) throw new Error("Ten active seed professions are required");
-            const bySlug = new Map(existingProfessions.map(p => [p.slug, p]));
+            const { present, bySlug } = await verifyFixtures(db, session);
+            if (present === names.length) { inserted = 0; return; }
             const now = new Date();
             inserted = 0;
             for (let index = 0; index < names.length; index++) {
-                const userId = id("user", index), providerId = id("provider", index);
-                const email = `khouribga.provider${String(index + 1).padStart(2, "0")}@serviceqrib.test`;
-                const phone = `FICTIF-KH-${String(index + 1).padStart(2, "0")}`;
                 const profession = bySlug.get(professions[index % professions.length].slug);
-                const user = { _id: userId, email, passwordHash: "!SEED_ACCOUNT_DISABLED!", role: "PROVIDER",
-                    profile: { firstName: names[index][0], lastName: names[index][1], phone },
-                    isActive: true, createdAt: now, updatedAt: now };
-                const provider = { _id: providerId, userId, fullName: names[index].join(" "),
-                    profession: { id: profession._id, name: profession.name },
-                    description: `Interventions de ${profession.name.toLowerCase()} à Khouribga et ses environs.`,
-                    contact: { phone, email }, location: { type: "Point", coordinates: coordinates(index) },
-                    address: { city: "Khouribga", region: "Béni Mellal-Khénifra" },
-                    rating: { average: null, count: 0 },
-                    availability: { status: ["available", "busy", "unavailable"][index % 3], updatedAt: now },
-                    isPublished: true, createdAt: now, updatedAt: now };
+                const { user, provider } = fixture(index, profession, now);
                 // MongoDB sessions must not run parallel operations in a transaction.
-                const oldUser = await db.collection("users").findOne({ _id: userId }, { session });
-                const oldProvider = await db.collection("providers").findOne({ _id: providerId }, { session });
-                if (Boolean(oldUser) !== Boolean(oldProvider)) throw new Error(`Incomplete existing fixture: ${email}`);
-                if (oldUser) {
-                    if (oldUser.email !== email || oldUser.passwordHash !== user.passwordHash || oldUser.role !== "PROVIDER" ||
-                        !oldProvider.userId.equals(userId) || oldProvider.contact.email !== email ||
-                        !oldProvider.profession.id.equals(profession._id)) throw new Error(`Fixture conflict: ${email}`);
-                    continue;
-                }
                 await db.collection("users").insertOne(user, { session });
                 await db.collection("providers").insertOne(provider, { session });
                 inserted++;
@@ -129,13 +161,9 @@ async function main() {
                 Object.entries(expectedBaseline(process.argv)).some(([key, value]) => baseline[key] !== value)) {
                 throw new Error("Development baseline differs; refusing migration");
             }
-            const userCount = await db.collection("users").countDocuments({ _id: { $in: names.map((_, index) => id("user", index)) } });
-            const providerCount = await db.collection("providers").countDocuments({ _id: { $in: names.map((_, index) => id("provider", index)) } });
-            if (!((userCount === 0 && providerCount === 0) || (userCount === 20 && providerCount === 20))) {
-                throw new Error("Partial Khouribga fixture detected; refusing migration");
-            }
+            const { present } = await verifyFixtures(db);
             if (checkTarget) {
-                console.log(`Development baseline verified; fixture users: ${userCount}, fixture providers: ${providerCount}. No writes performed.`);
+                console.log(`Development baseline verified; validated fixture pairs: ${present}. No writes performed.`);
                 return;
             }
         }
@@ -143,4 +171,4 @@ async function main() {
     } finally { await client.close(); }
 }
 if (require.main === module) main().catch(error => { console.error(error.message); process.exitCode = 1; });
-module.exports = { addKhouribga, captureBaseline, expectedBaseline, id, databaseName, uri };
+module.exports = { addKhouribga, captureBaseline, expectedBaseline, verifyFixtures, id, databaseName, uri };
