@@ -7,6 +7,7 @@ const path = require("node:path");
 const request = require("supertest");
 const { addKhouribga, captureBaseline, expectedBaseline, verifyFixtures, id, databaseName, uri } = require("../../../database/scripts/seed-khouribga");
 const { center } = require("../../../database/data/khouribga");
+const { demoQueries, runDemo } = require("../../../database/scripts/demo-nosql-readonly");
 
 process.env.NODE_ENV = "test";
 process.env.MONGODB_URI = uri;
@@ -133,4 +134,27 @@ test("geospatial API returns actual fixtures at four radii around the faculty", 
         assert.equal(items.length, count);
         assert.ok(items.every(item => item.distanceMeters <= radius));
     }
+});
+
+test("read-only demo compares geoWithin with near and geoNear for four radii", async () => {
+    const ids = { $in: providerIds };
+    for (const [radius, count] of [[1000, 2], [3000, 9], [5000, 18], [10000, 20]]) {
+        const q = demoQueries([center.longitude, center.latitude], radius);
+        const near = await db.collection("providers").find({ ...q.near, _id: ids }, { projection: { _id: 1 } }).toArray();
+        const within = await db.collection("providers").find({ ...q.within, _id: ids }, { projection: { _id: 1 } }).toArray();
+        q.geoNear[0].$geoNear.query._id = ids;
+        const geo = await db.collection("providers").aggregate(q.geoNear).toArray();
+        const sortedIds = rows => rows.map(item => item._id.toString()).sort();
+        assert.equal(near.length, count);
+        assert.deepEqual(sortedIds(within), sortedIds(near));
+        assert.deepEqual(sortedIds(geo), sortedIds(near));
+        assert.ok(geo.every(row => row.distanceMeters <= radius));
+    }
+});
+
+test("read-only demo rejects invalid coordinates, database and host before queries", () => {
+    assert.throws(() => demoQueries([181, 0], 1000), /invalides/);
+    assert.throws(() => demoQueries([0, 0], 0), /invalides/);
+    assert.throws(() => runDemo({ getName: () => "other" }), /Base refusée/);
+    assert.throws(() => runDemo({ getName: () => "local_services", getMongo: () => ({ getURI: () => "mongodb://example.com:27017/" }) }), /Serveur refusé/);
 });

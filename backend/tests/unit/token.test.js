@@ -6,10 +6,22 @@ const jwt = require("jsonwebtoken");
 const {
     getAccessTokenConfig,
     generateAccessToken,
-    verifyAccessToken
+    verifyAccessToken,
+    waitUntilAfterRevocation
 } = require("../../src/services/token.service");
 
 const TEST_SECRET = randomBytes(64).toString("hex");
+
+test("waits again if the timer wakes before the JWT revocation boundary", async () => {
+    let clock = 1001;
+    const waits = [];
+    await waitUntilAfterRevocation(new Date(1001), () => clock, async ms => {
+        waits.push(ms);
+        clock += waits.length === 1 ? ms - 1 : ms;
+    });
+    assert.deepEqual(waits, [999, 1]);
+    assert.equal(clock, 2000);
+});
 
 const TEST_USER = {
     _id: "674a12345678901234567890",

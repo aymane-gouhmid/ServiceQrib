@@ -1,10 +1,13 @@
 import { defineConfig } from "@playwright/test";
+import os from "node:os";
+import path from "node:path";
 
 const frontendPort = Number(process.env.SERVICEQRIB_E2E_FRONTEND_PORT || 3000);
 const backendPort = Number(process.env.SERVICEQRIB_E2E_BACKEND_PORT || 5000);
 
 export default defineConfig({
   testDir: "./e2e",
+  outputDir: process.env.SERVICEQRIB_E2E_OUTPUT_DIR || path.join(os.tmpdir(), "serviceqrib-playwright-results"),
   timeout: 90000,
   fullyParallel: false,
   workers: 1,

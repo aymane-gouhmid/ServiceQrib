@@ -1,0 +1,15 @@
+# Tests et assurance qualité — Feature 08
+
+Baseline exécutée avant modification : 213 tests backend, 30 tests Vitest, 13 scénarios Playwright, lint et build réussis ; les deux audits npm indiquaient zéro vulnérabilité. Les tests d'intégration écrivent exclusivement dans `local_services_integration_test`, cible explicitement fixée et vérifiée par les suites ; les fixtures sont nettoyées par identifiants ciblés. Les parcours Playwright utilisent un backend et un build de test avec MongoDB réel.
+
+Après les ajouts, la validation locale a réussi 217 tests backend, 30 tests frontend et 16 scénarios Playwright, soit 263 tests, sans échec ni test ignoré. Les nouveaux tests d'interface couvrent le lien d'évitement, le marqueur et l'administrateur temporaire. Une première suite Playwright a échoué sur le focus initial du nouveau test ; la cause exacte n'a pas été établie. L'attente explicite du rendu a ensuite réussi trois essais ciblés et une suite complète. Les diagnostics Playwright sont désormais écrits dans le répertoire temporaire du système, hors dépôt par défaut.
+
+Une exécution CI de la PR a échoué sur la reconnexion après réactivation, tandis qu'une exécution du même commit réussissait. Le journal ne prouve pas la cause ; un temporisateur réveillé avant la limite d'une seconde est une possibilité. L'attente revérifie maintenant l'horloge et un test unitaire reproduit ce réveil anticipé, sans modifier la politique de révocation. La suite backend complète a ensuite été relancée.
+
+La Feature 08 ajoute une comparaison MongoDB réelle `$near`/`$geoNear`/`$geoWithin` aux quatre rayons et un contrôle des refus de cible de la démonstration. Les tests navigateur ajoutés vérifient le focus du lien d'évitement, l'activation clavier d'un marqueur et le parcours complet d'un administrateur temporaire dans la base d'intégration. Les erreurs 500 visibles dans certains tests backend correspondent aux échecs injectés pour tester les transactions.
+
+Commandes depuis `backend` : `npm run test:all`, `npm audit`. Depuis `frontend` : `npm test`, `npm run lint`, `npm run build`, `npm run test:e2e`, `npm audit`. La suite backend et Playwright partagent la base d'intégration et doivent être exécutées séquentiellement. Les ports Playwright peuvent être isolés via `SERVICEQRIB_E2E_FRONTEND_PORT` et `SERVICEQRIB_E2E_BACKEND_PORT`.
+
+Couverture partielle mesurée avec l'instrumentation native Node 24 sur les cinq fichiers de tests **unitaires backend uniquement** : lignes 59,06 %, branches 86,67 %, fonctions 70,21 %. Seuls les modules chargés par ces tests sont comptés ; les tests d'intégration, le frontend et les fichiers non chargés sont exclus. Node ne fournit pas ici un taux distinct de statements. Ces pourcentages ne représentent pas la couverture globale du projet.
+
+Les scénarios Playwright réels couvrent les parcours des trois rôles à 320, 360, 390, 768, 1024, 1440 et 1920 px, les autorisations, les rotations entre onglets, les tests Axe et le clavier. Des contrôles manuels additionnels et un audit d'accessibilité complet restent nécessaires.

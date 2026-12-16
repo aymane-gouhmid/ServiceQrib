@@ -34,7 +34,7 @@ export default function App() {
         Aller au contenu
       </a>
       <Header />
-      <div id="contenu">
+      <div id="contenu" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/search" element={<SearchPage />} />
