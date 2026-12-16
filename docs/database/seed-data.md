@@ -1,5 +1,9 @@
 # Documentation des données fictives — ServiceQrib
 
+## Jeu complémentaire Khouribga
+
+Le seed historique ci-dessous décrit les 80 profils de référence. Un jeu additionnel de 20 comptes et 20 profils a été ajouté à `local_services` le 15 décembre 2026, après autorisation, sauvegarde et restauration de contrôle isolée ; la base compte alors 100 profils et 465 documents. Le script exige une confirmation explicite et une empreinte de référence inchangée. Toute nouvelle application exige l'autorisation, une sauvegarde vérifiée et une fenêtre de maintenance adaptées à la cible. Voir [Frontend polish et démonstration](../development/frontend-polish.md).
+
 ## 1. Introduction
 
 Dans le cadre du Sprint 02, Feature 02 — Database Initialization, un mécanisme de génération et de peuplement automatique de la base MongoDB a été développé.

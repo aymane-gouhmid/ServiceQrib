@@ -8,6 +8,11 @@ Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) 
 
 ### Feature 07 — Interface web
 
+- Procédure interactive d'administrateur temporaire testée en base d'intégration, sans activation des comptes fictifs ; contacts de démonstration non cliquables.
+- Contrôle renforcé des fixtures Khouribga et tests des coordonnées malformées de l'indicateur US24.
+- Accueil illustré par des images IA locales optimisées, catégories issues de l'API, filtres mobiles repliables et messages de géolocalisation distincts.
+- Indicateurs administrateur de qualité du dataset : profils, coordonnées invalides et distributions par ville et profession.
+- Jeu additionnel Khouribga testé en base d'intégration puis ajouté à la base de développement le 15 décembre 2026 : 20 comptes fictifs et 20 profils, après sauvegarde et restauration isolée vérifiées.
 - Interface React/Vite en français, recherche géographique Leaflet et espaces client, prestataire et administrateur.
 - Session en mémoire avec rotation CSRF same-origin et coordination des onglets compatibles.
 - Endpoints personnels de modification du profil, lecture du profil prestataire et consultation des avis.

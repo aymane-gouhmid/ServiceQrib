@@ -6,6 +6,7 @@ const { spawnSync } = require("node:child_process");
 const path = require("node:path");
 const argon2 = require("argon2");
 const request = require("supertest");
+const { qualityPipeline } = require("../../src/routes/admin-dataset.routes");
 
 process.env.NODE_ENV = "test";
 process.env.MONGODB_URI = "mongodb://127.0.0.1:27017";
@@ -54,13 +55,75 @@ before(async () => {
 });
 
 test("administrative collections reject missing authentication and non-admin roles", async () => {
-    for (const route of ["/api/admin/reviews", "/api/admin/providers", "/api/admin/professions", "/api/admin/users"]) {
+    for (const route of ["/api/admin/reviews", "/api/admin/providers", "/api/admin/professions", "/api/admin/users", "/api/admin/dataset"]) {
         assert.equal((await request(app).get(route)).statusCode, 401);
         assert.equal((await request(app).get(route).set("Authorization", auth(1))).statusCode, 403);
         assert.equal((await request(app).get(route).set("Authorization", auth(2))).statusCode, 403);
     }
     for (const route of ["/api/admin/users?role=ROOT", "/api/admin/providers?status=other", "/api/admin/reviews?status=other", "/api/admin/professions?active=maybe"]) {
         assert.equal((await request(app).get(route).set("Authorization", auth(0))).statusCode, 400);
+    }
+});
+
+test("dataset quality indicators are admin-only and reflect stored data", async () => {
+    const route = "/api/admin/dataset";
+    assert.equal((await request(app).get(route)).statusCode, 401);
+    assert.equal((await request(app).get(route).set("Authorization", auth(1))).statusCode, 403);
+    const before = await request(app).get(route).set("Authorization", auth(0));
+    assert.equal(before.statusCode, 200);
+    const fixtureId = new ObjectId();
+    const label = `Fixture ${randomUUID()}`;
+    try {
+        // An intentionally malformed test-only document exercises the quality audit.
+        await db.collection("providers").insertOne({ _id: fixtureId, address: { city: label }, profession: { name: label } }, { bypassDocumentValidation: true });
+        const response = await request(app).get(route).set("Authorization", auth(0));
+        assert.equal(response.statusCode, 200);
+        assert.equal(response.body.data.providers, before.body.data.providers + 1);
+        assert.equal(response.body.data.invalidCoordinates, before.body.data.invalidCoordinates + 1);
+        assert.deepEqual(response.body.data.cities.find(item => item.name === label), { name: label, count: 1 });
+        assert.deepEqual(response.body.data.professions.find(item => item.name === label), { name: label, count: 1 });
+    } finally {
+        await db.collection("providers").deleteOne({ _id: fixtureId });
+    }
+});
+
+test("dataset coordinate audit handles malformed points without bypassing storage safeguards", async () => {
+    // $documents feeds transient input to the identical pipeline. The 2dsphere index
+    // rejects many malformed points even with bypassDocumentValidation; no invalid
+    // GeoJSON is inserted into a collection or its schema/index weakened.
+    const cases = [
+        ["absent", undefined], ["short", [1]], ["long", [1, 2, 3]],
+        ["type", ["1", 2]], ["longitude", [181, 0]], ["latitude", [0, 91]],
+        ["nan", [NaN, 0]], ["infinity", [0, Infinity]]
+    ];
+    for (const [label, coordinates] of cases) {
+        const doc = coordinates === undefined ? {} : { location: { type: "Point", coordinates } };
+        const [result] = await db.aggregate([{ $documents: [doc] }, ...qualityPipeline()]).toArray();
+        assert.equal(result.total[0].count, 1, label);
+        assert.equal(result.invalidCoordinates[0]?.count, 1, label);
+    }
+    const [valid] = await db.aggregate([{ $documents: [{ location: { type: "Point", coordinates: [-180, 90] } }] }, ...qualityPipeline()]).toArray();
+    assert.deepEqual(valid.invalidCoordinates, []);
+});
+
+test("the provider schema and 2dsphere index reject malformed stored coordinates", async () => {
+    const providers = db.collection("providers");
+    const reference = await providers.findOne({ location: { $exists: true } });
+    assert.ok(reference);
+    for (const coordinates of [[1], [1, 2, 3], ["1", 2], [181, 0], [0, 91], [NaN, 0], [0, Infinity]]) {
+        const fixtureId = new ObjectId();
+        const doc = { ...reference, _id: fixtureId, userId: new ObjectId(), location: { type: "Point", coordinates } };
+        try {
+            await assert.rejects(providers.insertOne(doc));
+            assert.equal(await providers.countDocuments({ _id: fixtureId }), 0);
+        } finally { await providers.deleteOne({ _id: fixtureId }); }
+    }
+    for (const coordinates of [[NaN, 0], [0, Infinity]]) {
+        const fixtureId = new ObjectId();
+        try {
+            const doc = { ...reference, _id: fixtureId, userId: new ObjectId(), location: { type: "Point", coordinates } };
+            await assert.rejects(providers.insertOne(doc, { bypassDocumentValidation: true }));
+        } finally { await providers.deleteOne({ _id: fixtureId }); }
     }
 });
 

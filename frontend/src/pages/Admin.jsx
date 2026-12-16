@@ -67,7 +67,8 @@ function AdminHome() {
   const providers = useAdminList("/admin/providers?limit=1"),
     reviews = useAdminList("/admin/reviews?status=pending&limit=1"),
     users = useAdminList("/admin/users?limit=1"),
-    professions = useAdminList("/admin/professions");
+    professions = useAdminList("/admin/professions"),
+    dataset = useAdminList("/admin/dataset");
   return (
     <>
       <PageTitle
@@ -76,7 +77,11 @@ function AdminHome() {
         description="Gérez les données et les activités de la plateforme."
       />
       <Notice kind="error">
-        {providers.error || reviews.error || users.error || professions.error}
+        {providers.error ||
+          reviews.error ||
+          users.error ||
+          professions.error ||
+          dataset.error}
       </Notice>
       <div className="dashboard-cards">
         {[
@@ -96,6 +101,42 @@ function AdminHome() {
           </Link>
         ))}
       </div>
+      <section className="panel dataset-quality">
+        <h2>Qualité du jeu de données</h2>
+        {!dataset.data && !dataset.error && <p>Chargement des indicateurs…</p>}
+        {dataset.data && (
+          <>
+            <p>
+              {dataset.data.data.providers} profils ·{" "}
+              {dataset.data.data.invalidCoordinates} coordonnées invalides
+            </p>
+            <div className="dataset-distributions">
+              <div>
+                <h3>Par ville</h3>
+                <ul>
+                  {dataset.data.data.cities.map((item) => (
+                    <li key={item.name}>
+                      <span>{item.name}</span>
+                      <strong>{item.count}</strong>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h3>Par profession</h3>
+                <ul>
+                  {dataset.data.data.professions.map((item) => (
+                    <li key={item.name}>
+                      <span>{item.name}</span>
+                      <strong>{item.count}</strong>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </>
+        )}
+      </section>
     </>
   );
 }

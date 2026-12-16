@@ -67,6 +67,7 @@ export function AuthPage({ register = false }) {
             Des échanges
             <br />
             <strong>plus proches.</strong>
+            <small>Image illustrative générée par IA</small>
           </span>
         </div>
       </div>
