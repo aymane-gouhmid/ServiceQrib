@@ -6,6 +6,15 @@ Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) 
 
 ## [Unreleased]
 
+### Feature 08 — Tests et assurance qualité (v0.9.0 en préparation)
+
+- Démonstration MongoDB en lecture seule de `$near`, `$geoNear`, `$geoWithin`, jointures, agrégations et distributions ; tests d'intégration aux quatre rayons.
+- Repère principal de l'accueil et cible du lien d'évitement accessibles au clavier, avec test Playwright.
+- Suppression de l'en-tête `X-Powered-By` et ajout d'en-têtes de sécurité sur les réponses API.
+- Audit technique, matrice de traçabilité, mesures documentées et guide de démonstration.
+
+## [0.8.0]
+
 ### Feature 07 — Interface web
 
 - Procédure interactive d'administrateur temporaire testée en base d'intégration, sans activation des comptes fictifs ; contacts de démonstration non cliquables.
@@ -18,6 +27,8 @@ Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) 
 - Endpoints personnels de modification du profil, lecture du profil prestataire et consultation des avis.
 - Tests frontend, intégration CI, documentation et préparation des métadonnées v0.8.0.
 
+## [0.7.0]
+
 ### Feature 06 — Avis et administration
 
 - Avis clients, lecture publique, modération et suppression avec recalcul transactionnel des notes.
@@ -25,6 +36,8 @@ Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) 
 - Synchronisation des noms de profession et révocation des sessions lors de la désactivation d'un compte.
 - Nouvel index unique des noms de professions, avec pré-vérification et migration locale explicite ; appliqué à la base de développement le 14 décembre 2026 après autorisation, sauvegarde et restauration de contrôle isolée.
 - Tests de concurrence, rollback, autorisations et intégrité ; documentation technique de la Feature 06.
+
+## [0.6.0]
 
 ### Feature 05 — Recherche géospatiale
 
@@ -331,7 +344,10 @@ Les fonctionnalités géospatiales ont également été vérifiées avec MongoDB
 - Implémentation de la route principale.
 - Initialisation du dépôt Git et GitHub.
 
-[Unreleased]: https://github.com/aymane-gouhmid/ServiceQrib/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/aymane-gouhmid/ServiceQrib/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/aymane-gouhmid/ServiceQrib/compare/v0.7.0...v0.8.0
+[0.7.0]: https://github.com/aymane-gouhmid/ServiceQrib/compare/v0.6.0...v0.7.0
+[0.6.0]: https://github.com/aymane-gouhmid/ServiceQrib/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/aymane-gouhmid/ServiceQrib/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/aymane-gouhmid/ServiceQrib/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/aymane-gouhmid/ServiceQrib/compare/v0.2.0...v0.3.0

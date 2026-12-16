@@ -1,15 +1,15 @@
 # ServiceQrib
 
-La Feature 07 prépare l'interface web v0.8.0 : consulter [sa documentation technique](docs/development/frontend.md), les [améliorations de démonstration](docs/development/frontend-polish.md) et le [bilan des avis et de l'administration](docs/development/reviews-administration.md). Le jeu complémentaire de Khouribga a été ajouté à la base de développement après sauvegarde et restauration de contrôle.
+La Feature 08 prépare l'assurance qualité v0.9.0 : consulter [l'audit technique](docs/development/final-technical-audit.md), la [traçabilité des exigences](docs/development/requirements-traceability.md) et le [guide de démonstration](docs/development/demo-guide.md). La version v0.8.0 a livré l'interface et le jeu complémentaire de Khouribga.
 
 Un [outil d'administrateur temporaire](docs/development/demo-administration.md) est préparé et testé en base d'intégration ; son application à la base de développement nécessite une autorisation explicite distincte.
 
 **Marketplace géolocalisée de services de proximité**
 
-![Version](https://img.shields.io/badge/version-0.8.0--dev-blue)
+![Version](https://img.shields.io/badge/version-0.9.0--dev-blue)
 ![Node.js](https://img.shields.io/badge/Node.js-24-339933)
 ![MongoDB](https://img.shields.io/badge/MongoDB-9.0.4-47A248)
-![Tests](https://img.shields.io/badge/backend%20tests-213%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/backend%20tests-216%20passed-brightgreen)
 ![Backend CI](https://github.com/aymane-gouhmid/ServiceQrib/actions/workflows/backend-ci.yml/badge.svg)
 
 ## 1. Présentation du projet
@@ -628,7 +628,8 @@ La gestion des versions repose sur :
 | v0.5.0 | Service Provider Management | Tag de référence |
 | v0.6.0 | Geospatial Search | Tag de référence |
 | v0.7.0 | Reviews & Administration | Tag de référence |
-| v0.8.0 | Frontend Development | En préparation |
+| v0.8.0 | Frontend & Khouribga Demonstration | Release publiée |
+| v0.9.0 | Testing & Quality Assurance | En préparation |
 
 La version v0.3.0 regroupe les fondations de la base de données MongoDB, les fonctionnalités géospatiales, les données fictives, les tests d'intégration et la documentation technique.
 
