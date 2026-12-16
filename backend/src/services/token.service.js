@@ -2,6 +2,13 @@ const jwt = require("jsonwebtoken");
 
 const VALID_ROLES = ["CLIENT", "PROVIDER", "ADMIN"];
 
+async function waitUntilAfterRevocation(revokedAt, now = Date.now, sleep = ms => new Promise(resolve => setTimeout(resolve, ms))) {
+    const nextSecond = (Math.floor(revokedAt.getTime() / 1000) + 1) * 1000;
+    // Timers may wake slightly early; recheck the clock before issuing a JWT.
+    let remaining;
+    while ((remaining = nextSecond - now()) > 0) await sleep(remaining);
+}
+
 function getAccessTokenConfig() {
     const secret = process.env.JWT_ACCESS_SECRET;
     const expiresIn = process.env.JWT_ACCESS_EXPIRES_IN;
@@ -69,5 +76,6 @@ function verifyAccessToken(token) {
 module.exports = {
     getAccessTokenConfig,
     generateAccessToken,
-    verifyAccessToken
+    verifyAccessToken,
+    waitUntilAfterRevocation
 };

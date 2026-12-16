@@ -9,7 +9,7 @@ Un [outil d'administrateur temporaire](docs/development/demo-administration.md) 
 ![Version](https://img.shields.io/badge/version-0.9.0--dev-blue)
 ![Node.js](https://img.shields.io/badge/Node.js-24-339933)
 ![MongoDB](https://img.shields.io/badge/MongoDB-9.0.4-47A248)
-![Tests](https://img.shields.io/badge/backend%20tests-216%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/backend%20tests-217%20passed-brightgreen)
 ![Backend CI](https://github.com/aymane-gouhmid/ServiceQrib/actions/workflows/backend-ci.yml/badge.svg)
 
 ## 1. Présentation du projet

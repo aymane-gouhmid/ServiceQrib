@@ -1,6 +1,6 @@
 
 const { getDB, getClient } = require("../config/database");
-const { generateAccessToken } = require("./token.service");
+const { generateAccessToken, waitUntilAfterRevocation } = require("./token.service");
 const {
     createRefreshSession,
     revokeRefreshToken,
@@ -167,9 +167,7 @@ async function login(data) {
     // JWT iat has one-second precision. Wait for the next second after a
     // deactivation so a newly issued token is distinguishable from old ones.
     if (currentUser.tokensInvalidBefore instanceof Date) {
-        const nextSecond = (Math.floor(currentUser.tokensInvalidBefore.getTime() / 1000) + 1) * 1000;
-        const delay = nextSecond - Date.now();
-        if (delay > 0) await new Promise(resolve => setTimeout(resolve, delay));
+        await waitUntilAfterRevocation(currentUser.tokensInvalidBefore);
     }
     const accessToken = generateAccessToken(currentUser);
 

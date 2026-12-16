@@ -11,6 +11,7 @@ Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) 
 - Démonstration MongoDB en lecture seule de `$near`, `$geoNear`, `$geoWithin`, jointures, agrégations et distributions ; tests d'intégration aux quatre rayons.
 - Repère principal de l'accueil et cible du lien d'évitement accessibles au clavier, avec test Playwright.
 - Suppression de l'en-tête `X-Powered-By` et ajout d'en-têtes de sécurité sur les réponses API.
+- Après réactivation, nouvelle vérification du seuil temporel avant émission du JWT pour résister aux réveils anticipés du temporisateur.
 - Audit technique, matrice de traçabilité, mesures documentées et guide de démonstration.
 
 ## [0.8.0]

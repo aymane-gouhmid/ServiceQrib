@@ -16,6 +16,8 @@ Argon2id, JWT HS256 et claims contrôlés, refresh tokens opaques hachés et rot
 
 Un constat LOW d'exposition inutile de l'en-tête `X-Powered-By` a été corrigé ; les réponses API définissent aussi `X-Content-Type-Options`, `X-Frame-Options` et `Referrer-Policy`, contrôlés sur succès et erreur. Ces en-têtes API ne constituent pas une politique CSP ni une configuration TLS du serveur frontend ou du proxy.
 
+Un échec intermittent CI a mis en évidence un refus du nouveau jeton immédiatement après réactivation. Un réveil anticipé du temporisateur est une explication possible, sans être démontrée par les journaux. Le code revérifie maintenant l'horloge jusqu'au début de la seconde suivant la révocation, sans accepter les anciens jetons ; un test reproduit un réveil anticipé et le test d'intégration conserve ses assertions de révocation et de reconnexion.
+
 La base locale ne doit pas être exposée comme infrastructure de production. En l'absence de Web Locks ou BroadcastChannel, les rotations entre onglets peuvent nécessiter une reconnexion. Les e-mails de compte ne sont pas modifiables dans le MVP, faute de procédure de vérification définie. Le script ADMIN est prêt mais aucun administrateur utilisable n'a été ajouté à `local_services` ; son utilisation demande une autorisation distincte.
 
 L'audit a corrigé l'absence de repère `main` sur l'accueil et rendu la cible du lien d'évitement focalisable ; un test clavier vérifie le trajet. Les contrôles Axe et les tests navigateur ne constituent pas une certification WCAG. Les constats pédagogiques et leurs sources sont détaillés dans [la matrice](requirements-traceability.md).
