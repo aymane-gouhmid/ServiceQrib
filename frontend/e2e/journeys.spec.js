@@ -13,6 +13,9 @@ const argon2 = backendRequire("argon2");
 const { addKhouribga, id: khouribgaId } = backendRequire(
   "../database/scripts/seed-khouribga.js",
 );
+const { createTestAdmin, deactivateTestAdmin, marker: demoAdminMarker } = backendRequire(
+  "../backend/scripts/demo-admin.js",
+);
 const uri = "mongodb://127.0.0.1:27017";
 const databaseName = "local_services_integration_test";
 const runId = randomUUID();
@@ -132,6 +135,64 @@ async function visualCheck(page, width, name) {
     animations: "disabled",
   });
 }
+
+test("le lien d'évitement place le focus sur le contenu principal", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /Les bons services/ })).toBeVisible();
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", { name: "Aller au contenu" });
+  await expect(skip).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#contenu")).toBeFocused();
+  await expect(page.getByRole("main")).toBeVisible();
+});
+
+test("administrateur temporaire : dashboard, désactivation et sessions révoquées", async ({ page }) => {
+  const email = `qa-${randomUUID()}@example.invalid`;
+  const temporaryPassword = randomBytes(24).toString("hex");
+  let user, created = false;
+  expect(db.databaseName).toBe("local_services_integration_test");
+  try {
+    await createTestAdmin(client, email, temporaryPassword);
+    created = true;
+    user = await db.collection("users").findOne({ email, demoAdmin: demoAdminMarker });
+    expect(user).toBeTruthy();
+    await page.goto("/login");
+    await page.getByLabel("Adresse e-mail").fill(email);
+    await page.getByLabel("Mot de passe").fill(temporaryPassword);
+    await page.getByRole("button", { name: "Se connecter" }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page.getByRole("heading", { name: "Qualité du jeu de données" })).toBeVisible();
+    await expect(page.getByText(/coordonnées invalides/)).toBeVisible();
+    expect(db.databaseName).toBe("local_services_integration_test");
+    await deactivateTestAdmin(client, email, temporaryPassword);
+    expect(await db.collection("refresh_tokens").countDocuments({ userId: user._id, revokedAt: null })).toBe(0);
+    await page.reload();
+    await expect(page).toHaveURL(/\/login$/);
+  } finally {
+    if (created) {
+      expect(db.databaseName).toBe("local_services_integration_test");
+      user ||= await db.collection("users").findOne({ email, demoAdmin: demoAdminMarker });
+      if (user) {
+        await db.collection("refresh_tokens").deleteMany({ userId: user._id });
+        await db.collection("users").deleteOne({ _id: user._id, demoAdmin: demoAdminMarker });
+      }
+    }
+  }
+});
+
+test("un marqueur est accessible au clavier et ouvre le profil correspondant", async ({ page }) => {
+  await page.goto(`/search?latitude=33.5731&longitude=-7.5898&professionId=${professionId}`);
+  const marker = page.getByRole("button", { name: `Profil de Prestataire ${runId}` });
+  await expect(marker).toBeVisible();
+  await marker.focus();
+  await expect(marker).toBeFocused();
+  await page.keyboard.press("Enter");
+  const popup = page.locator(".leaflet-popup");
+  await expect(popup).toContainText(`Prestataire ${runId}`);
+  await popup.getByRole("link", { name: "Voir le profil" }).click();
+  await expect(page).toHaveURL(new RegExp(`/providers/${providerId}$`));
+});
 
 for (const width of [320, 360, 390, 768, 1024, 1440, 1920]) {
   test(`parcours réels CLIENT, PROVIDER et ADMIN à ${width} px`, async ({

@@ -1,5 +1,7 @@
 # Authentification et autorisation — ServiceQrib
 
+Les réponses API désactivent `X-Powered-By` et définissent `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` et `Referrer-Policy: strict-origin-when-cross-origin`. La terminaison TLS et les en-têtes du frontend ou du proxy restent à configurer et valider pour tout déploiement ; ces mesures ne remplacent pas une politique CSP ni un audit de sécurité complet.
+
 ## Périmètre
 
 La Feature 03 du Sprint 02 implémente l’authentification backend de ServiceQrib : inscription, connexion, JWT d’accès, sessions de renouvellement, déconnexion et accès au profil courant.

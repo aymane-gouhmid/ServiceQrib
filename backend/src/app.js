@@ -16,8 +16,13 @@ const { authorize } = require("./middleware/rbac.middleware");
 const errorHandler = require("./middleware/error.middleware");
 
 const app = express();
+app.disable("x-powered-by");
 
 // Middlewares
+app.use((_req, res, next) => {
+    res.set({ "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "strict-origin-when-cross-origin" });
+    next();
+});
 app.use(["/api/auth", "/api/users"], (req, res, next) => {
     res.set("Cache-Control", "no-store");
     next();

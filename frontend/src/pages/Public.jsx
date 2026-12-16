@@ -141,7 +141,7 @@ export function Home() {
     );
   }
   return (
-    <>
+    <main>
       <section className="hero">
         <div className="shell hero-grid">
           <div className="hero-copy">
@@ -378,7 +378,7 @@ export function Home() {
         </Link>
         <EditorialImage name="devenir-prestataire" />
       </section>
-    </>
+    </main>
   );
 }
 
