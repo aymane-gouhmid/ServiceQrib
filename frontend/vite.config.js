@@ -7,13 +7,13 @@ const backendPort = Number(process.env.SERVICEQRIB_E2E_BACKEND_PORT || 5000);
 export default defineConfig({
   plugins: [react()],
   server: {
-    host: "127.0.0.1",
+    host: "localhost",
     port: frontendPort,
     strictPort: true,
     proxy: { "/api": `http://127.0.0.1:${backendPort}` },
   },
   preview: {
-    host: "127.0.0.1",
+    host: "localhost",
     port: frontendPort,
     strictPort: true,
     proxy: { "/api": `http://127.0.0.1:${backendPort}` },

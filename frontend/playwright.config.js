@@ -14,7 +14,7 @@ export default defineConfig({
   retries: 0,
   reporter: "list",
   use: {
-    baseURL: `http://127.0.0.1:${frontendPort}`,
+    baseURL: `http://localhost:${frontendPort}`,
     headless: true,
     launchOptions: process.env.SERVICEQRIB_CHROMIUM_PATH
       ? { executablePath: process.env.SERVICEQRIB_CHROMIUM_PATH }
@@ -32,7 +32,7 @@ export default defineConfig({
     },
     {
       command: "npm run preview",
-      url: `http://127.0.0.1:${frontendPort}`,
+      url: `http://localhost:${frontendPort}`,
       reuseExistingServer: false,
       timeout: 30000,
     },

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   api,
   authApi,
+  message,
   query,
   setSessionListener,
   setToken,
@@ -97,6 +98,17 @@ describe("client API", () => {
       ),
     );
     expect((await authApi.register({})).user.role).toBe("CLIENT");
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+  it("reports a created account when its subsequent session fails CSRF validation", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url) => url.endsWith("/register")
+      ? response(201, { data: { user: { role: "PROVIDER" } } })
+      : response(403, { error: { code: "CSRF_VALIDATION_FAILED" } })));
+    let failure;
+    try { await authApi.register({}); } catch (error) { failure = error; }
+    expect(failure).toMatchObject({ code: "REGISTRATION_SESSION_FAILED" });
+    expect(message(failure)).toMatch(/compte a été créé.*sans refaire l'inscription/);
+    expect(message(failure)).toMatch(/adresse utilisée/);
     expect(fetch).toHaveBeenCalledTimes(2);
   });
   it("does not replay an authenticated action after an account changes in another tab", async () => {
