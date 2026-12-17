@@ -1,15 +1,14 @@
 # ServiceQrib
 
-La Feature 08 prépare l'assurance qualité v0.9.0 : consulter [l'audit technique](docs/development/final-technical-audit.md), la [traçabilité des exigences](docs/development/requirements-traceability.md) et le [guide de démonstration](docs/development/demo-guide.md). La version v0.8.0 a livré l'interface et le jeu complémentaire de Khouribga.
+La Feature 09 prépare la livraison v1.0.0 pour revue humaine. Consulter le [guide de livraison](docs/development/final-delivery.md), la [traçabilité](docs/development/requirements-traceability.md), le [catalogue NoSQL](docs/database/nosql-operations.md) et le [guide de démonstration](docs/development/demo-guide.md). Aucun tag ni release v1.0.0 n'est créé par cette branche.
 
 Un [outil d'administrateur temporaire](docs/development/demo-administration.md) est préparé et testé en base d'intégration ; son application à la base de développement nécessite une autorisation explicite distincte.
 
 **Marketplace géolocalisée de services de proximité**
 
-![Version](https://img.shields.io/badge/version-0.9.0--dev-blue)
+![Version](https://img.shields.io/badge/version-1.0.0--dev-blue)
 ![Node.js](https://img.shields.io/badge/Node.js-24-339933)
 ![MongoDB](https://img.shields.io/badge/MongoDB-9.0.4-47A248)
-![Tests](https://img.shields.io/badge/backend%20tests-217%20passed-brightgreen)
 ![Backend CI](https://github.com/aymane-gouhmid/ServiceQrib/actions/workflows/backend-ci.yml/badge.svg)
 
 ## 1. Présentation du projet
@@ -188,6 +187,8 @@ AUTH_RATE_LIMIT_MAX=10
 
 Le fichier `.env` est exclu du suivi Git afin de protéger les informations de configuration sensibles.
 
+Générer un secret aléatoire de 64 octets (128 caractères hexadécimaux) et le renseigner localement sans le publier. Installer également le frontend : depuis la racine, `cd frontend`, `npm ci`, puis `cd ..`. Pour la procédure complète sur une installation neuve, y compris le Replica Set et Khouribga, suivre [le guide de livraison](docs/development/final-delivery.md).
+
 ### 6.4. Vérifier MongoDB
 
 S'assurer que le serveur MongoDB est démarré.
@@ -211,6 +212,8 @@ mongosh --quiet --eval "db.adminCommand('ping')"
 ```
 
 ### 6.5. Initialiser la base de données
+
+**Attention :** l'initialisation modifie les validateurs des collections existantes. N'exécuter cette étape et le seed ci-dessous que sur une base neuve explicitement destinée au projet, jamais sur une base utilisée sans autorisation et sauvegarde adaptées.
 
 Revenir à la racine du projet :
 
@@ -269,7 +272,7 @@ http://localhost:5000
 
 La base de données repose sur cinq collections.
 
-| Collection | Responsabilité | Documents de développement après migration Khouribga |
+| Collection | Responsabilité | Jeu de démonstration initial après migration Khouribga |
 |---|---|---:|
 | `users` | Comptes utilisateurs et rôles | 121 |
 | `professions` | Catalogue des métiers | 10 |
@@ -278,7 +281,7 @@ La base de données repose sur cinq collections.
 | `refresh_tokens` | Sessions de renouvellement hachées | 0 |
 | **Total** | | **465** |
 
-Le peuplement initial historique reste de 425 documents ; les 40 documents additionnels sont des données fictives destinées à la démonstration.
+Le peuplement initial historique contient 425 documents ; les 40 documents additionnels sont fictifs. Les inscriptions, avis et sessions ultérieurs font évoluer la base de développement : ces chiffres ne décrivent pas son état courant.
 
 ### 7.2. Validation des documents
 
@@ -333,7 +336,7 @@ L'endpoint public `/api/providers/nearby` utilise `$geoNear` pour la recherche p
 
 ### 7.5. Distribution des prestataires
 
-Les 100 prestataires fictifs de la base de développement sont répartis dans sept villes marocaines après migration Khouribga.
+Le jeu fictif initial de 100 prestataires est réparti dans sept villes marocaines après migration Khouribga. Les profils ajoutés ensuite ne figurent pas dans ce tableau historique.
 
 | Ville | Nombre de prestataires |
 |---|---:|
@@ -350,6 +353,8 @@ Le jeu de données comprend dix professions, avec dix prestataires par professio
 
 ### 7.6. Utilisateurs fictifs
 
+Répartition du jeu de démonstration initial, avant les comptes créés pendant les essais :
+
 | Rôle | Nombre |
 |---|---:|
 | PROVIDER | 100 |
@@ -363,6 +368,8 @@ Les noms, coordonnées et informations de contact générés sont destinés excl
 
 ### 7.7. Avis et évaluations
 
+Répartition initiale des 234 avis du seed, avant les essais métier :
+
 | Statut | Nombre d'avis |
 |---|---:|
 | `published` | 183 |
@@ -372,7 +379,7 @@ Les noms, coordonnées et informations de contact générés sont destinés excl
 
 Seuls les avis publiés sont utilisés pour calculer les notes moyennes.
 
-Le jeu de données contient :
+Avant l'ajout Khouribga, les 80 prestataires du seed initial comprenaient :
 
 - 67 prestataires évalués.
 - 13 prestataires sans évaluation.
@@ -384,6 +391,7 @@ Le jeu de données contient :
 | `local_services` | Développement local |
 | `local_services_test` | Tests manuels |
 | `local_services_integration_test` | Tests d'intégration automatisés |
+| `serviceqrib_final_delivery_test` | Vérification isolée de l'installation Feature 09 ; confirmation supplémentaire requise pour les seeds |
 
 Les tests automatisés utilisent une base dédiée afin de ne pas modifier les données de développement.
 
@@ -519,7 +527,7 @@ La suite initialise et peuple automatiquement la base dédiée `local_services_i
 npm run test:all
 ```
 
-### 10.4. Couverture fonctionnelle des tests
+### 10.4. Historique d'une validation antérieure
 
 | Catégorie | Nombre de tests |
 |---|---:|
@@ -540,7 +548,7 @@ npm run test:all
 | Tests d'intégration professions, prestataires, géospatial, avis, administration et espaces personnels | 51 |
 | **Total backend** | **200** |
 
-Dernière validation locale : **200 tests backend, 21 tests frontend et 10 scénarios Playwright réussis**. Le frontend se lance depuis `frontend` avec `npm ci` puis `npm run dev`, sur `http://localhost:3000`, avec le backend lancé séparément. Les commandes sont décrites dans [le guide frontend](docs/development/frontend.md).
+La ligne ci-dessus et ce tableau décrivent une validation historique, pas la dernière exécution. Voir les résultats et leur périmètre dans [la documentation des tests](docs/development/testing-quality-assurance.md). Le frontend se lance depuis `frontend` avec `npm ci` puis `npm run dev`, sur **http://localhost:3000**. Cette origine doit correspondre exactement à `AUTH_ALLOWED_ORIGIN` ; `127.0.0.1` est une origine différente.
 
 Le taux de réussite des tests ne constitue pas une mesure de couverture du code.
 
@@ -578,7 +586,7 @@ Le workflow se déclenche lors des pushs sur les branches `main` et `feature/**`
 
 La configuration MongoDB utilisée dans la CI est temporaire et réservée aux tests.
 
-Dernière validation distante : workflow Backend CI #7 réussi en 33 secondes.
+Les résultats du dernier commit sont consultables dans les contrôles GitHub Actions de sa Pull Request.
 
 ## 12. Sécurité et limites actuelles
 
@@ -629,7 +637,8 @@ La gestion des versions repose sur :
 | v0.6.0 | Geospatial Search | Tag de référence |
 | v0.7.0 | Reviews & Administration | Tag de référence |
 | v0.8.0 | Frontend & Khouribga Demonstration | Release publiée |
-| v0.9.0 | Testing & Quality Assurance | En préparation |
+| v0.9.0 | Testing & Quality Assurance | Tag de référence |
+| v1.0.0 | Final Release & Project Delivery | En préparation ; revue humaine nécessaire |
 
 La version v0.3.0 regroupe les fondations de la base de données MongoDB, les fonctionnalités géospatiales, les données fictives, les tests d'intégration et la documentation technique.
 

@@ -6,7 +6,15 @@ Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) 
 
 ## [Unreleased]
 
-### Feature 08 — Tests et assurance qualité (v0.9.0 en préparation)
+### Feature 09 — Livraison finale (v1.0.0 en préparation)
+
+- Origine locale de référence cohérente avec la configuration CSRF et message explicite lorsqu'un compte a été créé mais que la session ne démarre pas.
+- Cible de test isolée à confirmation explicite pour vérifier l'installation et le jeu Khouribga sans toucher à la base de développement.
+- Vérification des documents pédagogiques retrouvés, traçabilité P22 et guide de livraison actualisés.
+
+## [0.9.0]
+
+### Feature 08 — Tests et assurance qualité
 
 - Démonstration MongoDB en lecture seule de `$near`, `$geoNear`, `$geoWithin`, jointures, agrégations et distributions ; tests d'intégration aux quatre rayons.
 - Repère principal de l'accueil et cible du lien d'évitement accessibles au clavier, avec test Playwright.
