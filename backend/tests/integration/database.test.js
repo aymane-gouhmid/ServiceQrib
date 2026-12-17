@@ -76,6 +76,10 @@ function runScript(scriptName, scenario = "normal") {
             MONGODB_DB_NAME: "serviceqrib_forbidden_test"
         },
 
+        unconfirmedDeliveryDatabase: {
+            MONGODB_DB_NAME: "serviceqrib_final_delivery_test"
+        },
+
         invalidEnvironmentDatabase: {
             NODE_ENV: "development"
         },
@@ -1699,6 +1703,12 @@ describe("Geospatial queries", () => {
 });
 
 describe("Script security", () => {
+    test("Should reject the isolated delivery seed without explicit confirmation", () => {
+        const result = runScript("seed-db.js", "unconfirmedDeliveryDatabase");
+        assert.equal(result.status, 1);
+        assert.match(result.stderr, /requires explicit confirmation/);
+        assert.doesNotMatch(result.stdout, /MongoDB connected:/);
+    });
     test("Should reject seeding in production environments", () => {
         const result = runScript(
             "seed-db.js",

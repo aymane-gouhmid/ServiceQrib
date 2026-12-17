@@ -99,9 +99,46 @@ test("fixture checks reject partial pairs and partial sets", async () => {
     } finally { await users.insertOne(user); await col.insertOne(original); }
 });
 
+test("an internally consistent published review can make strict installation verification fail", async () => {
+    assert.equal(db.databaseName, "local_services_integration_test");
+    const { ObjectId } = require("mongodb");
+    const reviewId = new ObjectId();
+    const provider = await db.collection("providers").findOne({ _id: providerIds[0] });
+    const customer = await db.collection("users").findOne({ role: "CLIENT" });
+    assert.ok(provider && customer);
+    const now = new Date();
+    let inserted = false;
+    try {
+        await db.collection("reviews").insertOne({ _id: reviewId, providerId: provider._id, clientId: customer._id,
+            score: 5, comment: "Avis de test", status: "published", createdAt: now, updatedAt: now });
+        inserted = true;
+        await db.collection("providers").updateOne({ _id: provider._id }, { $set: { rating: { average: 5, count: 1 } } });
+        const totals = await db.collection("reviews").aggregate([
+            { $match: { providerId: provider._id, status: "published" } },
+            { $group: { _id: null, average: { $avg: "$score" }, count: { $sum: 1 } } }
+        ]).toArray();
+        assert.equal(totals[0].average, 5);
+        assert.equal(totals[0].count, 1);
+        await assert.rejects(verifyFixtures(db), /provider.rating/);
+        await assert.rejects(addKhouribga(client), /provider.rating/);
+        assert.deepEqual((await db.collection("providers").findOne({ _id: provider._id })).rating, { average: 5, count: 1 });
+    } finally {
+        if (inserted) await db.collection("reviews").deleteOne({ _id: reviewId });
+        await db.collection("providers").updateOne({ _id: provider._id }, { $set: { rating: provider.rating } });
+    }
+});
+
 test("script refuses unconfirmed development before connecting", () => {
     const result = spawnSync(process.execPath, [path.resolve(__dirname, "../../../database/scripts/seed-khouribga.js"), "--confirm-test-khouribga"], {
         env: { ...process.env, NODE_ENV: "development", MONGODB_DB_NAME: "local_services" }, encoding: "utf8"
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Refusing unconfirmed/);
+});
+
+test("isolated delivery database requires separate confirmation before connecting", () => {
+    const result = spawnSync(process.execPath, [path.resolve(__dirname, "../../../database/scripts/seed-khouribga.js"), "--confirm-test-khouribga"], {
+        env: { ...process.env, NODE_ENV: "test", MONGODB_DB_NAME: "serviceqrib_final_delivery_test" }, encoding: "utf8"
     });
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /Refusing unconfirmed/);

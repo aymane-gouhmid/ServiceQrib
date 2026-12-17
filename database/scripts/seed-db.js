@@ -526,7 +526,8 @@ function validateSeedEnvironment() {
         development: ["local_services"],
         test: [
             "local_services_test",
-            "local_services_integration_test"
+            "local_services_integration_test",
+            "serviceqrib_final_delivery_test"
         ]
     };
 
@@ -549,6 +550,11 @@ function validateSeedEnvironment() {
         throw new Error(
             "Seeding is not allowed for this database"
         );
+    }
+
+    if (databaseName === "serviceqrib_final_delivery_test" &&
+        !process.argv.includes("--confirm-isolated-delivery-test")) {
+        throw new Error("Isolated delivery test requires explicit confirmation");
     }
 
     if (!allowedUris.includes(uri)) {
