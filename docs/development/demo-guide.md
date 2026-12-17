@@ -1,13 +1,13 @@
 # Guide de démonstration — préparation humaine
 
-La base de développement doit rester en lecture seule pendant la préparation. Les écritures de démonstration, y compris la création d'un ADMIN, nécessitent une autorisation séparée et un plan de sauvegarde. Aucune donnée de connexion n'est fournie dans le dépôt. La création de l'ADMIN n'a pas été effectuée dans `local_services`.
+La base de développement doit rester en lecture seule pendant la préparation. Les écritures de démonstration, y compris la création ou la désactivation d'un ADMIN, nécessitent une autorisation séparée et un plan de sauvegarde. Aucune donnée de connexion n'est fournie dans le dépôt. Ne pas modifier les comptes et sessions existants sans autorisation.
 
 ## Préparation
 
 1. Vérifier le service Windows avec `Get-Service MongoDB`. S'il est arrêté, un administrateur Windows peut utiliser `Start-Service MongoDB`. Ne pas réinitialiser le Replica Set. Vérifier le primaire : `mongosh --quiet --eval "db.hello().isWritablePrimary"`.
 2. Depuis la racine, lancer `mongosh --quiet mongodb://127.0.0.1:27017/local_services --file database/scripts/demo-nosql-readonly.js`. Le script affiche les comptages sans modifier la base.
 3. Dans `backend`, configurer localement les variables nécessaires, sans les publier, puis `npm start`. Vérifier `GET http://127.0.0.1:5000/api/health`.
-4. Dans `frontend`, exécuter `npm run dev` et ouvrir `http://127.0.0.1:3000`.
+4. Dans `frontend`, exécuter `npm run dev` et ouvrir `http://localhost:3000`, qui doit correspondre exactement à `AUTH_ALLOWED_ORIGIN`.
 5. Si une autorisation distincte est accordée, suivre [la procédure ADMIN](demo-administration.md) pour créer le compte distinct, puis le désactiver et révoquer ses sessions après la démonstration. La création ajouterait un utilisateur ; la connexion ajouterait un refresh token.
 
 ## Parcours proposé — 8 à 10 minutes

@@ -20,6 +20,7 @@ process.env.JWT_ACCESS_EXPIRES_IN = "15m";
 process.env.REFRESH_TOKEN_EXPIRES_IN_DAYS = "7";
 process.env.REFRESH_TOKEN_COOKIE_NAME = "refreshToken";
 process.env.CSRF_COOKIE_NAME = "csrfToken";
+process.env.AUTH_ALLOWED_ORIGIN = "http://localhost:3000";
 
 const app = require("../../src/app");
 const {
@@ -161,6 +162,27 @@ after(async () => {
 });
 
 describe("Authentication - Refresh tokens and cookies", () => {
+    test("registration commits before refresh rejects a different local origin", async () => {
+        for (const role of ["CLIENT", "PROVIDER"]) {
+            const user = createTestUser({ role });
+            const registration = await request(app).post(REGISTER_URL)
+                .set("Origin", "http://127.0.0.1:3000").send(user);
+            assert.equal(registration.statusCode, 201);
+            const stored = await db.collection("users").findOne({ email: user.email });
+            assert.equal(stored.role, role);
+            const cookies = getAuthenticationCookies(registration);
+            const rejected = await request(app).post(REFRESH_URL)
+                .set("Origin", "http://127.0.0.1:3000")
+                .set("Cookie", `refreshToken=${cookies.refreshToken}; csrfToken=${cookies.csrfToken}`)
+                .set("x-csrf-token", cookies.csrfToken).send({});
+            assert.equal(rejected.statusCode, 403);
+            assert.equal(rejected.body.error.code, "CSRF_VALIDATION_FAILED");
+            assert.equal((await request(app).post(REGISTER_URL).send(user)).statusCode, 409);
+            const allowed = await withAuthenticationCookies(request(app).post(REFRESH_URL), cookies).send({});
+            assert.equal(allowed.statusCode, 200);
+            assert.equal(allowed.body.data.user.role, role);
+        }
+    });
     test("Should store only a SHA-256 hash and send the token in HttpOnly cookie", async () => {
         const { user, response } = await registerUser();
         const cookies = getAuthenticationCookies(response);

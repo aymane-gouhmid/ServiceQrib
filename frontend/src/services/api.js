@@ -133,14 +133,17 @@ export const authApi = {
     return withSessionLock(async () => {
       await raw("/auth/register", { method: "POST", body });
       setToken(null);
+      // Registration replaces the shared cookies even if the following refresh fails.
+      notifyIdentityChange();
       try {
         const result = await rotateSession();
-        notifyIdentityChange();
         return result;
       } catch (error) {
         setToken(null);
         onSession(null);
-        throw error;
+        throw new ApiError(error.status, "REGISTRATION_SESSION_FAILED", {
+          reason: error.code,
+        });
       }
     });
   },
@@ -156,6 +159,12 @@ export const authApi = {
 };
 export function message(error) {
   if (error?.name === "AbortError") return "";
+  if (error?.code === "REGISTRATION_SESSION_FAILED")
+    return error.details?.reason === "CSRF_VALIDATION_FAILED"
+      ? "Votre compte a été créé, mais la session n'a pas pu démarrer. Vérifiez l'adresse utilisée et sa configuration, puis connectez-vous sans refaire l'inscription."
+      : "Votre compte a été créé, mais la session n'a pas pu démarrer. Connectez-vous sans refaire l'inscription.";
+  if (error?.code === "CSRF_VALIDATION_FAILED")
+    return "La vérification de sécurité de la session a échoué. Vérifiez que l'adresse utilisée correspond à l'origine autorisée, puis reconnectez-vous.";
   if (error?.status === 401)
     return "Votre session a expiré. Veuillez vous reconnecter.";
   if (error?.status === 403)

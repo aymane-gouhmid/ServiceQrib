@@ -7,6 +7,7 @@ const professions = require("../data/professions");
 const { names, coordinates } = require("../data/khouribga");
 
 const databaseName = "local_services_integration_test";
+const deliveryTestDatabase = "serviceqrib_final_delivery_test";
 const uri = "mongodb://127.0.0.1:27017";
 const developmentDatabase = "local_services";
 const developmentBaseline = {
@@ -135,7 +136,10 @@ async function addToDatabase(client, targetName) {
 async function addKhouribga(client) { return addToDatabase(client, databaseName); }
 
 async function main() {
-    const testTarget = process.env.NODE_ENV === "test" && process.env.MONGODB_DB_NAME === databaseName &&
+    const testDatabase = process.env.MONGODB_DB_NAME;
+    const testTarget = process.env.NODE_ENV === "test" &&
+        (testDatabase === databaseName || (testDatabase === deliveryTestDatabase &&
+            process.argv.includes("--confirm-isolated-delivery-test"))) &&
         process.argv.includes("--confirm-test-khouribga");
     const devEnvironment = process.env.NODE_ENV === "development" && process.env.MONGODB_DB_NAME === developmentDatabase;
     const inspectTarget = devEnvironment && process.argv.includes("--inspect-development-baseline");
@@ -167,7 +171,7 @@ async function main() {
                 return;
             }
         }
-        console.log(`Khouribga fixtures inserted: ${await addToDatabase(client, testTarget ? databaseName : developmentDatabase)}`);
+        console.log(`Khouribga fixtures inserted: ${await addToDatabase(client, testTarget ? testDatabase : developmentDatabase)}`);
     } finally { await client.close(); }
 }
 if (require.main === module) main().catch(error => { console.error(error.message); process.exitCode = 1; });

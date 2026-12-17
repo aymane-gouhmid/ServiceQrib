@@ -20,3 +20,59 @@ La référence est `[longitude, latitude] = [-6.90407, 32.87008]`, rayon 10 000 
 | Q6 | `providers` : distribution | `$group` par profession avec `$sum`, `$sort` | 10 professions, 10 profils chacune | Comptage de tous les profils, y compris non publiés ; ne prouve pas leur visibilité publique. |
 
 Les mêmes définitions de requêtes sont utilisées par des tests MongoDB réels sur la base d'intégration. Les tests comparent notamment les ensembles Q1/Q2/Q3 à 1, 3, 5 et 10 km. Aucun endpoint n'a été ajouté pour la démonstration. Les requêtes de comptage ne sont pas des projections publiques : les données retournées dans les API restent contrôlées par leurs propres services.
+
+Le 17 décembre, après les essais métier de l'étudiant, une nouvelle exécution en lecture seule a donné 21 résultats pour chacune des trois requêtes à 10 km, avec les mêmes identifiants ; Q4 a donné 2, et Q5 68 prestataires évalués et 184 avis publiés. La distribution par profession comprend désormais 101 profils. Ces valeurs décrivent une base utilisée et ne remplacent pas les valeurs historiques du jeu fictif initial.
+
+## Requêtes à expliquer ou adapter dans mongosh / Compass
+
+Les exemples suivants sont en lecture seule. Ils évitent les identifiants propres à une installation ; les noms de champs et les étapes correspondent aux requêtes exécutées par le script. Dans Compass, utiliser le filtre `find` ou les étapes d'agrégation selon le cas. `centre` est `[longitude, latitude]` et le rayon est exprimé en mètres, sauf conversion en radians pour Q3.
+
+```javascript
+const centre = [-6.90407, 32.87008];
+const point = { type: "Point", coordinates: centre };
+const rayon = 10000;
+
+// Q1 : candidats proches, ordonnés par MongoDB selon la distance.
+db.providers.find({ isPublished: true,
+  location: { $near: { $geometry: point, $maxDistance: rayon } }
+}, { _id: 1 });
+
+// Q2 : distance en mètres et ordre déterministe en cas d'égalité.
+db.providers.aggregate([
+  { $geoNear: { near: point, distanceField: "distanceMeters", maxDistance: rayon,
+      spherical: true, key: "location", query: { isPublished: true } } },
+  { $project: { _id: 1, distanceMeters: 1 } },
+  { $sort: { distanceMeters: 1, _id: 1 } }
+]);
+
+// Q3 : appartenance au disque ; aucun ordre n'est garanti.
+db.providers.find({ isPublished: true,
+  location: { $geoWithin: { $centerSphere: [centre, rayon / 6378100] } }
+}, { _id: 1 });
+
+// Q4 : métier, disponibilité et note ; propriétaire actif ; total et première page.
+db.providers.aggregate([
+  { $match: { isPublished: true, "profession.name": "Menuisier",
+      "availability.status": "available", "rating.average": { $gte: 4 } } },
+  { $lookup: { from: "users", localField: "userId", foreignField: "_id", as: "owner" } },
+  { $match: { owner: { $elemMatch: { role: "PROVIDER", isActive: true } } } },
+  { $facet: { data: [{ $sort: { createdAt: -1, _id: -1 } }, { $limit: 5 },
+      { $project: { _id: 1 } }], count: [{ $count: "total" }] } }
+]);
+
+// Q5 : moyenne et nombre des seuls avis publiés, puis résumé global.
+db.reviews.aggregate([
+  { $match: { status: "published" } },
+  { $group: { _id: "$providerId", average: { $avg: "$score" }, count: { $sum: 1 } } },
+  { $group: { _id: null, ratedProviders: { $sum: 1 }, reviews: { $sum: "$count" } } },
+  { $project: { _id: 0 } }
+]);
+
+// Q6 : répartition de tous les profils par profession.
+db.providers.aggregate([
+  { $group: { _id: "$profession.name", count: { $sum: 1 } } },
+  { $sort: { _id: 1 } }
+]);
+```
+
+Q1 et Q2 utilisent l'index `2dsphere` ; Q3 ne trie pas par distance. Q4 illustre un comptage et une page cohérents mais sans filtre géographique ; Q5 résume les avis publiés et ne remplace pas la transaction de recalcul des notes. Pour une page ultérieure, insérer `$skip` avant `$limit` après un tri stable. L'API ajoute ses propres règles de visibilité. Les résultats varient avec les documents de la base.
